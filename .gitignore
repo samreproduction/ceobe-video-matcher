@@ -1,0 +1,8 @@
+# Duplicate JSON (site uses data/dataset.js directly)
+data/dataset.json
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.log
+node_modules/

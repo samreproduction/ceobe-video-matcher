@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>肉鴿陣容影片配對台 ｜ Ceobe Video Matcher</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">IS</div>
+        <div>
+          <h1 class="brand-title">肉鴿陣容影片配對台</h1>
+          <p class="brand-sub">依你的當前關卡與幹員陣容，檢索最接近的 B 站實戰影片與時間軸打法</p>
+        </div>
+      </div>
+      <div class="topbar-stats" id="topbarStats" aria-label="資料統計">
+        <span class="stat-pill"><strong id="statVideos">-</strong> 筆影片/覆盤</span>
+        <span class="stat-pill"><strong id="statStages">-</strong> 個關卡</span>
+        <span class="stat-pill"><strong id="statOps">-</strong> 位幹員</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Sidebar: Stage & Lineup Builder -->
+    <aside class="sidebar" aria-label="當前關卡與陣容設定">
+      <!-- Theme Selector -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2>1. 選擇主題</h2>
+          <button class="btn-link" id="btnResetAll" type="button">全部重置</button>
+        </div>
+        <div class="theme-tabs" id="themeTabs" role="tablist" aria-label="肉鴿主題">
+          <button class="theme-tab active" data-theme="all" role="tab" aria-selected="true" type="button">全部</button>
+          <button class="theme-tab" data-theme="sarkaz" role="tab" aria-selected="false" type="button">薩卡茲</button>
+          <button class="theme-tab" data-theme="sami" role="tab" aria-selected="false" type="button">薩米</button>
+          <button class="theme-tab" data-theme="sui" role="tab" aria-selected="false" type="button">界園</button>
+          <button class="theme-tab" data-theme="blackflow" role="tab" aria-selected="false" type="button">黑流</button>
+        </div>
+      </section>
+
+      <!-- Stage Picker -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2>2. 當前關卡</h2>
+          <button class="btn-link hidden" id="btnClearStage" type="button">清除關卡</button>
+        </div>
+        <div class="search-box">
+          <input
+            type="search"
+            id="stageSearch"
+            placeholder="搜尋關卡（繁簡）：朝謁、緊急授課、哨兵..."
+            autocomplete="off"
+            aria-label="搜尋關卡"
+          />
+        </div>
+        <div class="kind-chips" id="stageKindChips" aria-label="關卡類型篩選">
+          <button class="chip active" data-kind="all" type="button">全部類型</button>
+          <button class="chip" data-kind="普通" type="button">普通</button>
+          <button class="chip" data-kind="紧急" type="button">緊急</button>
+          <button class="chip" data-kind="首领" type="button">首領</button>
+        </div>
+        <div id="selectedStageCard" class="selected-stage hidden"></div>
+        <div id="stageList" class="stage-list" role="listbox" aria-label="關卡清單"></div>
+      </section>
+
+      <!-- Lineup Builder -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2>3. 當前陣容 <span class="badge-count" id="lineupCount">0</span></h2>
+          <button class="btn-link hidden" id="btnClearLineup" type="button">清空陣容</button>
+        </div>
+        <div class="preset-row" aria-label="常用示範陣容">
+          <span class="preset-label">快選：</span>
+          <button class="preset-btn" data-preset="sarkaz_meta" type="button">薩卡茲雙核</button>
+          <button class="preset-btn" data-preset="sami_meta" type="button">薩米哨兵</button>
+          <button class="preset-btn" data-preset="sui_meta" type="button">界園雙召</button>
+          <button class="preset-btn" data-preset="bf_meta" type="button">黑流三人</button>
+        </div>
+
+        <div id="selectedLineup" class="selected-lineup" aria-live="polite">
+          <p class="empty-hint">尚未加入幹員，請在下方搜尋或點擊加入（可選填 S1/S2/S3 技能）。</p>
+        </div>
+
+        <div class="search-box">
+          <input
+            type="search"
+            id="opSearch"
+            placeholder="搜尋幹員（繁簡）：維什戴爾、伊內絲、酒神..."
+            autocomplete="off"
+            aria-label="搜尋幹員"
+          />
+        </div>
+        <div class="job-chips" id="jobChips" aria-label="職業篩選">
+          <button class="chip active" data-job="all" type="button">全部</button>
+          <button class="chip" data-job="先锋" type="button">先鋒</button>
+          <button class="chip" data-job="近卫" type="button">近衛</button>
+          <button class="chip" data-job="重装" type="button">重裝</button>
+          <button class="chip" data-job="狙击" type="button">狙擊</button>
+          <button class="chip" data-job="术师" type="button">術師</button>
+          <button class="chip" data-job="医疗" type="button">醫療</button>
+          <button class="chip" data-job="辅助" type="button">輔助</button>
+          <button class="chip" data-job="特种" type="button">特種</button>
+        </div>
+        <div id="opPool" class="op-pool" aria-label="幹員候選清單"></div>
+      </section>
+
+      <!-- Matching Weight Mode -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2>4. 配對權重</h2>
+        </div>
+        <div class="mode-seg" id="modeSeg" role="radiogroup" aria-label="配對權重模式">
+          <button class="seg-btn active" data-mode="balanced" role="radio" aria-checked="true" type="button">平衡推薦</button>
+          <button class="seg-btn" data-mode="stage" role="radio" aria-checked="false" type="button">優先同關卡</button>
+          <button class="seg-btn" data-mode="lineup" role="radio" aria-checked="false" type="button">優先同陣容</button>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Right Main Content: Matched Videos -->
+    <section class="results-area" aria-label="配對影片結果">
+      <div class="results-toolbar">
+        <div class="results-summary" id="resultsSummary">
+          <span class="summary-main">顯示 <strong id="matchTotal">0</strong> 筆影片</span>
+          <span class="summary-sub" id="summarySub">未指定關卡與陣容，優先顯示精校攻略與詳細時間軸</span>
+        </div>
+        <div class="toolbar-controls">
+          <input
+            type="search"
+            id="resultSearch"
+            class="toolbar-input"
+            placeholder="關鍵字過濾標題 / UP 主 / BV..."
+            aria-label="過濾結果"
+          />
+          <select id="sourceFilter" class="toolbar-select" aria-label="資料來源篩選">
+            <option value="all">全部來源</option>
+            <option value="curated">精校攻略</option>
+            <option value="boss">首領案例</option>
+            <option value="replay">實戰覆盤</option>
+          </select>
+          <select id="diffFilter" class="toolbar-select" aria-label="難度篩選">
+            <option value="all">全部難度</option>
+            <option value="n18">N18+</option>
+            <option value="n15">N15+</option>
+          </select>
+          <select id="sortBy" class="toolbar-select" aria-label="排序方式">
+            <option value="score">綜合相似度</option>
+            <option value="lineup">陣容相似度</option>
+            <option value="stage">關卡相似度</option>
+            <option value="points">時間軸最詳細</option>
+          </select>
+          <button class="btn-bookmark-toggle" id="btnToggleBookmarks" type="button" aria-pressed="false">
+            ★ 收藏 (<span id="bookmarkCount">0</span>)
+          </button>
+        </div>
+      </div>
+
+      <div id="activeContextBar" class="context-bar hidden"></div>
+      <div id="videoList" class="video-list" aria-live="polite"></div>
+
+      <div class="load-more-wrap" id="loadMoreWrap">
+        <button id="btnLoadMore" class="btn-secondary" type="button">顯示更多影片</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Tactical Learning Drawer -->
+  <div id="drawerBackdrop" class="drawer-backdrop hidden" aria-hidden="true"></div>
+  <aside id="detailDrawer" class="detail-drawer hidden" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+    <div class="drawer-header">
+      <div>
+        <div class="drawer-badges" id="drawerBadges"></div>
+        <h2 id="drawerTitle" class="drawer-title">影片打法詳情</h2>
+        <p id="drawerMeta" class="drawer-meta"></p>
+      </div>
+      <button id="btnCloseDrawer" class="btn-icon" type="button" aria-label="關閉詳情">✕</button>
+    </div>
+
+    <div class="drawer-actions" id="drawerActions"></div>
+
+    <div class="drawer-body" id="drawerBody">
+      <div id="playerWrap" class="player-wrap hidden">
+        <iframe
+          id="biliIframe"
+          class="bili-iframe"
+          src=""
+          title="Bilibili 影片預覽"
+          allowfullscreen
+          sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"
+        ></iframe>
+      </div>
+
+      <section class="drawer-section" id="drawerTakeawaySec">
+        <h3>打法要點</h3>
+        <div id="drawerTakeaway" class="takeaway-box"></div>
+      </section>
+
+      <section class="drawer-section" id="drawerLimitSec">
+        <h3>條件與提醒</h3>
+        <div id="drawerLimit" class="limit-box"></div>
+      </section>
+
+      <section class="drawer-section">
+        <h3>陣容對照表</h3>
+        <div id="drawerCrewCompare" class="crew-compare"></div>
+      </section>
+
+      <section class="drawer-section" id="drawerTimelineSec">
+        <h3>關鍵時間軸（點擊跳轉至 B 站該秒數）</h3>
+        <ol id="drawerTimeline" class="timeline-list"></ol>
+      </section>
+    </div>
+  </aside>
+
+  <script src="data/dataset.js"></script>
+  <script src="js/zh_norm.js"></script>
+  <script src="js/matcher.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
