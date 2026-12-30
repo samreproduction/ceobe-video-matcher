@@ -86,6 +86,30 @@
     const band = (run && run.band) || '';
 
     // Context-aware overrides based on specific keywords in note
+    if (note.includes('印象加深') || type === 'improve') {
+      return {
+        reason: '在金色「去偽存真」節點主動支出思緒／構想進行「印象加深」，強化本局或後續可觸發的解讀／藏品收益上限。',
+        payoff: '將當下多餘的資源轉化為長線強化效果，對中後期連打高難 Boss（245／24／235）的雪球效益遠高於單純省下資源。',
+      };
+    }
+    if (note.includes('舍弃') || note.includes('捨棄') || type === 'discard') {
+      return {
+        reason: '思維負荷過高進入阻滯臨界（>=150%），主動捨棄低效益但高負荷的思緒（每縷減壓），立即脫離阻滯狀態。',
+        payoff: '恢復路線移動與正常思維狀態，避免在關鍵層數被阻滯懲罰拖垮，保留後續進去偽存真與商店的操作彈性。',
+      };
+    }
+    if (note.includes('去伪存真') || note.includes('解读') || note.includes('合成') || type === 'mix' || type === 'composite') {
+      return {
+        reason: '透過「去偽存真」解讀／思緒合成將零散思緒轉化為實戰資源（遺願合藏品、靈感合護盾、特殊配方解鎖關鍵道具）。',
+        payoff: '消化溢出負荷並定向補充隊伍短板，把不可控掉落轉化為確定的戰力或結局容錯。',
+      };
+    }
+    if (note.includes('阻滞') || note.includes('150%') || type === 'bound') {
+      return {
+        reason: '精確監控思維負荷與 150% 阻滯紅線（紅色阻滯 vs 黃色預警），確保扣完開路消耗後才判斷真實負荷狀態。',
+        payoff: '避免誤判負荷而浪費減壓／捨棄次數，讓每一縷思緒都能用在最高收益的合成或開路上。',
+      };
+    }
     if (note.includes('得偿所愿') || note.includes('失与得') || note.includes('狭路相逢')) {
       return {
         reason: '主動對齊關鍵結局／事件節點（如得償所願、失與得或狹路相逢），避免錯過連打前置觸發窗口。',
@@ -163,6 +187,26 @@
       arrival: {
         reason: '換層入口預判整層節點分佈，決定本層主軸是「多打緊急滾雪球」還是「找事件／商店補短板」。',
         payoff: '從第 1 步就對齊本層目標，避免走到中段才發現無法拐彎。',
+      },
+      improve: {
+        reason: '於金色「去偽存真」執行印象加深，投資長線增益。',
+        payoff: '拉高後續合成／探索收益上限，強化中後期連戰穩定度。',
+      },
+      discard: {
+        reason: '主動捨棄高負荷、低價值的思緒以解除阻滯狀態。',
+        payoff: '立即降低負荷壓力，恢復路線操控彈性。',
+      },
+      mix: {
+        reason: '將兩縷思緒依配方合成，定向產出藏品、護盾或特殊道具。',
+        payoff: '消化負荷並將溢出思緒兌換為確定戰力。',
+      },
+      composite: {
+        reason: '同時權衡構想收入與刷新／開路支出，進行複合型資源轉換。',
+        payoff: '確保當層能同時達成經濟與關鍵節點目標，不超支構想。',
+      },
+      bound: {
+        reason: '緊盯 150% 負荷阻滯門檻，精算開路前後的實際負荷狀態。',
+        payoff: '避免無謂捨棄高價值思緒，最大化合成與開路效率。',
       },
     };
 
@@ -527,6 +571,17 @@
       },
     ];
 
+    let truthTip = '';
+    if (video && video.theme === 'sarkaz') {
+      if (isBoss) {
+        truthTip = `進首領戰前先在層尾「去偽存真」處理溢出負荷：留 1 縷關鍵戰鬥靈感壓軸爆發，其餘低優先思緒優先走「遺願＋遺願」補藏品或「靈感＋靈感」轉護盾拉高容錯；切忌在此耗盡構想。`;
+      } else if (isEmerg) {
+        truthTip = `高難緊急${diffTxt ? '（' + diffTxt + '）' : ''}建議戰前檢查思維負荷是否貼近 150% 阻滯紅線；若隊伍輸出吃緊可啟用戰鬥靈感，避免硬省靈感卻掉血翻車。`;
+      } else {
+        truthTip = `普通作戰可當作「養思緒與降負荷」過渡格：把靈感與構想存給緊急／首領戰，戰後在層尾去偽存真優先消化低價值遺願合成藏品。`;
+      }
+    }
+
     const summaryParts = [];
     if (roles.length) summaryParts.push(`陣容分工：${roles.map(r => `${r.role}（${r.ops.split('、').slice(0, 2).join('、')}）`).join(' → ')}`);
     if (enemyNames.length) summaryParts.push(`重點敵人：${enemyNames.slice(0, 3).join('、')}`);
@@ -539,6 +594,89 @@
       roles,
       flow,
       summaryLine,
+      truthTip,
+    };
+  }
+
+  const TRUTH_TYPES = new Set([
+    'truth', 'mix', 'improve', 'discard', 'inspiration',
+    'relief', 'composite', 'bound', 'bearers', 'bearer',
+  ]);
+  const TRUTH_RE = /去伪|存真|合成|解读|负荷|亡佚|断章|印象|舍弃|构想|阻滞/;
+
+  /**
+   * Analyze the 去偽存真 & 思緒合成 strategy for ANY run (all 176 runs):
+   * - Part A (observedSteps): actual recorded truth/synthesis/load/discard decisions from this video.
+   * - Part B (choices): 4 tailored synthesis decision cards explaining WHY and subsequent-floor PAYOFF.
+   */
+  function synthesizeTruthStrategy(run, synthesisGuide) {
+    const combo = (run && run.combo) || '';
+    const band = (run && run.band) || '';
+    const title = (run && run.title) || '';
+    const isDeathFeud = /死仇/.test(title);
+    const isBlue = band.includes('蓝图');
+    const isCoin = band.includes('点刺');
+    const isMultiEnd = ['245', '24', '235', '135'].includes(combo);
+
+    const observedSteps = [];
+    for (const d of ((run && run.decisions) || [])) {
+      if (TRUTH_TYPES.has(d.type) || TRUTH_RE.test(d.notes || '')) {
+        const ex = explainDecision(d, run);
+        observedSteps.push({
+          t: d.t,
+          type: d.type,
+          typeLabel: d.typeLabel || d.type,
+          notes: d.notes || '',
+          why: ex.reason,
+          payoff: ex.payoff,
+        });
+      }
+    }
+
+    const choices = [
+      {
+        combo: '遺願 ＋ 遺願 → 100% 收藏品',
+        choice: isDeathFeud
+          ? '死仇／高壓打架局中後期優先走雙遺願合成，穩定補出增傷或生存藏品；二星池若遇枯木新枝等可複製功能物，不必盲目追 6✦+。'
+          : (combo === '245'
+              ? '245 連打對藏品厚度需求最高，層尾「去偽存真」首要消化溢出遺願定向抽藏品，特別是在進 5–7 層三王前拉高數值下限。'
+              : '層尾將重複或低價值的兩縷遺願對合二選一藏品，是最穩定的「消除隨機臉黑」手段。'),
+        why: '遺願不直接消耗在開路上，留在身上只會推高思維負荷；透過雙遺願轉成藏品，等於把「佔負荷的負資產」變現成永久戰力。',
+        payoff: '大幅降低後續高難緊急戰與終局 Boss 刮痧風險，同時騰出負荷空間容納後續新思緒。',
+      },
+      {
+        combo: '構想留存 vs 對合換希望／印象加深',
+        choice: isBlue
+          ? '藍圖測繪分隊嚴禁隨意把「構想＋構想」拿去換希望；優先保留 4–6 構想給 4–5 層縱向開路與節點刷新，僅在金色去偽存真收益明確時投資「印象加深」。'
+          : (isMultiEnd
+              ? `${combo} 連打局幾乎不拿雙構想對合希望，因為開路與找結局前置（失與得／合聲）永遠比單純省希望更關鍵；僅在確定路線鎖定後再視餘量做印象加深。`
+              : '除非開局極度卡核心精二希望，否則構想優先留給拐彎串商店／緊急與刷新陰間圖。'),
+        why: '構想是整個薩卡茲肉鴿稀缺度最高的戰略資源——它直接決定你能不能踩到關鍵結局事件、商店與高收益戰鬥。',
+        payoff: '多吃 1 個商店或關鍵事件節點的長期收益，遠高於單次雙構想合成換來的少數希望。',
+      },
+      {
+        combo: '靈感保留 vs 靈感 ＋ 靈感 → 100% 護盾',
+        choice: isMultiEnd
+          ? `在 2–4 層若血量健康，優先保留強效戰鬥靈感應對高壓緊急與 2／4／5 結局 Boss；若進連戰前生命吃緊，果斷在去偽存真將雙靈感合成護盾補容錯。`
+          : '道中遇難打的緊急圖先用強效靈感穩吃收益；過剩或弱勢靈感再對合護盾拉高通關穩定度。',
+        why: '靈感在場上同時只能生效一個且會佔用負荷，閒置兩縷低價值靈感不如轉成確定防翻車的護盾。',
+        payoff: '在最終連打或關鍵緊急戰前多出數層護盾容錯，避免因單次失誤或機制殺直接斷線。',
+      },
+      {
+        combo: '負荷控管（150% 阻滯）、捨棄與行商變現',
+        choice: isCoin
+          ? '點刺成錠經濟充裕時，不需捨棄的閒置思緒可帶到「詭意行商」賣成源石錠，再配合高頻進店掃空核心藏品；接近 150% 阻滯紅線才主動捨棄重負荷廢件。'
+          : '開路與進層前先扣掉預計消耗再檢查是否跨過 150% 阻滯紅線；遇必須觸發的特殊合成（如純白花瓣＋無字地契→巴別塔誓言）務必預留對應格子。',
+        why: '薩卡茲肉鴿高難最常見的隱形失誤是「為了等合成硬扛阻滯」，導致關鍵層數無法正常推進或進戰被負面效果拖垮。',
+        payoff: '兼顧負荷健康與經濟循環：該賣換錢、該合換藏品／護盾、該留開路，讓每一縷思緒都轉化為通關勝率。',
+      },
+    ];
+
+    return {
+      observedSteps,
+      choices,
+      specialMixes: (synthesisGuide && synthesisGuide.specialMixes) || [],
+      generalRules: (synthesisGuide && synthesisGuide.generalRules) || [],
     };
   }
 
@@ -549,5 +687,6 @@
     explainDecision,
     synthesizeRunAnalysis,
     synthesizeVideoReview,
+    synthesizeTruthStrategy,
   };
 })();

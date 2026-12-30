@@ -53,6 +53,8 @@
     runSummaryContent: document.getElementById('runSummaryContent'),
     runAnalysisSec: document.getElementById('runAnalysisSec'),
     runAnalysisContent: document.getElementById('runAnalysisContent'),
+    runTruthSec: document.getElementById('runTruthSec'),
+    runTruthContent: document.getElementById('runTruthContent'),
     runActionsSec: document.getElementById('runActionsSec'),
     runActionsContent: document.getElementById('runActionsContent'),
     runDecSec: document.getElementById('runDecSec'),
@@ -103,6 +105,7 @@
     if (filter === 'vertical') return type === 'vertical';
     if (filter === 'cancel') return type === 'cancel' || type === 'blocked' || type === 'delayed';
     if (filter === 'resource') return type === 'relief' || type === 'inspiration' || type === 'bearers' || type === 'bearer' || type === 'store' || type === 'truth';
+    if (filter === 'truth') return ['truth', 'mix', 'improve', 'discard', 'inspiration', 'relief', 'composite', 'bound', 'bearers', 'bearer'].includes(type);
     return true;
   }
 
@@ -254,6 +257,7 @@
 
         <div class="run-metrics">
           <span class="run-metric hl">決策節點 <strong>${r.decisions.length}</strong></span>
+          ${r.truthDecisionsCount > 0 ? `<span class="run-metric">去偽/思緒 <strong>${r.truthDecisionsCount}</strong></span>` : ''}
           <span class="run-metric">抓位 / 進階 <strong>${r.actions.length}</strong></span>
           <span class="run-metric">紀錄戰鬥 <strong>${r.fights.length}</strong></span>
         </div>
@@ -410,6 +414,60 @@
           <div class="phase-row"><strong>長期收益</strong><span>${esc(analysis.bandInfo.payoff)}</span></div>
         </div>
         <div class="phase-list">${phasesHtml}</div>
+      `;
+    }
+
+    // 去偽存真與思緒合成解析 (ALWAYS rendered for all 176 runs)
+    if (MA && el.runTruthSec && el.runTruthContent) {
+      const truth = MA.synthesizeTruthStrategy(r, DATA.synthesisGuide);
+      const obsHtml = truth.observedSteps.length
+        ? `<ol class="timeline-list" style="margin-bottom:12px;">
+            ${truth.observedSteps.map(s => `
+              <li class="timeline-item">
+                <a class="time-link" href="${esc(biliUrl(r.bv, r.part, s.t))}" target="_blank" rel="noopener noreferrer">${formatTime(s.t)}</a>
+                <div style="min-width:0;flex:1;">
+                  <div class="dec-meta-row">
+                    <span class="dec-badge ${decBadgeClass(s.type)}">${esc(s.typeLabel)}</span>
+                  </div>
+                  <div class="timeline-note">${MA.formatNoteHtml(s.notes, r.bv, r.part)}</div>
+                  <div class="dec-insight">
+                    <div><strong>思路：</strong>${esc(s.why)}</div>
+                    <div><strong>後續收益：</strong>${esc(s.payoff)}</div>
+                  </div>
+                </div>
+              </li>
+            `).join('')}
+          </ol>`
+        : `<div class="run-sum-box" style="margin-bottom:10px;"><strong>實錄提示</strong>本局來源未附逐幀「去偽存真／負荷」日誌，以下依分隊、結局連打組合與社群公式給出本局對應的合成決策解析。</div>`;
+
+      const choicesHtml = truth.choices
+        .map(c => `
+          <div class="truth-choice-card">
+            <div class="truth-choice-title">${esc(c.combo)}</div>
+            <div class="phase-row"><strong>建議選擇</strong><span>${esc(c.choice)}</span></div>
+            <div class="phase-row"><strong>背後思路</strong><span>${esc(c.why)}</span></div>
+            <div class="phase-row"><strong>後續收益</strong><span>${esc(c.payoff)}</span></div>
+          </div>
+        `)
+        .join('');
+
+      const rulesHtml = (truth.generalRules || []).map(rule => `<li>${esc(rule)}</li>`).join('');
+      const mixesHtml = (truth.specialMixes || []).map(m =>
+        `<span class="truth-mix-pill">${esc(m.a)} + ${esc(m.b)} → <strong>${esc(m.reward)}</strong></span>`
+      ).join('');
+
+      el.runTruthSec.classList.remove('hidden');
+      el.runTruthContent.innerHTML = `
+        <div class="analysis-meta">
+          <span class="tag tag-synth">${truth.observedSteps.length ? `已擷取本局 ${truth.observedSteps.length} 筆去偽存真／思緒節點` : '合成決策推演'}</span>
+        </div>
+        ${obsHtml}
+        <div class="truth-choice-list">${choicesHtml}</div>
+        <details class="truth-details">
+          <summary>展開官方合成通則與特殊配方（${(truth.specialMixes || []).length} 組）</summary>
+          <ul class="truth-rules-list">${rulesHtml}</ul>
+          <div class="truth-mix-grid">${mixesHtml}</div>
+        </details>
       `;
     }
 

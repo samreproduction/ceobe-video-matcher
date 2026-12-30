@@ -575,6 +575,7 @@
         <div class="run-sum-box" style="margin-bottom:10px;">
           <strong>關卡威脅</strong>${esc(review.threatSummary)}
         </div>
+        ${review.truthTip ? `<div class="run-sum-box" style="margin-bottom:10px;border-left:3px solid var(--amber);"><strong>去偽存真準備</strong>${esc(review.truthTip)}</div>` : ''}
         ${rolesHtml ? `<div class="analysis-band-box">${rolesHtml}</div>` : ''}
         <div class="phase-list">${flowHtml}</div>
       `;

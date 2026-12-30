@@ -405,6 +405,11 @@ const DEC_LABELS = {
   inspiration: '靈感運用',
   event: '事件抉擇',
   truth: '真相/思維',
+  improve: '印象加深',
+  discard: '捨棄思緒',
+  mix: '思緒合成',
+  composite: '複合操作',
+  bound: '負荷臨界',
   arrival: '進層選擇',
   bearers: '負荷變動',
   bearer: '負荷變動',
@@ -412,8 +417,35 @@ const DEC_LABELS = {
   boundary: '邊界節點',
   blocked: '路徑受阻',
   refresh: '刷新',
-  mix: '複合操作',
-  discard: '捨棄',
+};
+
+const TRUTH_TYPES = new Set([
+  'truth', 'mix', 'improve', 'discard', 'inspiration',
+  'relief', 'composite', 'bound', 'bearers', 'bearer',
+]);
+const TRUTH_RE = /去伪|存真|合成|解读|负荷|亡佚|断章|印象|舍弃|构想|阻滞/;
+
+// Extract official synthesis recipes from sarkaz/environment.json
+const sarkazEnv = loadJson('sarkaz/environment.json');
+const seenMix = new Set();
+const specialMixes = [];
+for (const m of (sarkazEnv.mix || [])) {
+  if (!m || !m.a || !m.b || !m.reward) continue;
+  const key = `${m.a}|${m.b}|${m.reward}`;
+  if (seenMix.has(key)) continue;
+  seenMix.add(key);
+  specialMixes.push({ a: m.a, b: m.b, reward: m.reward });
+}
+
+const synthesisGuide = {
+  specialMixes,
+  generalRules: [
+    '遺願 + 遺願 → 100% 收藏品（二選一，中後期補核心藏品主管道）',
+    '靈感 + 靈感 → 100% 護盾（血量危急／進連戰前補容錯）',
+    '構想 + 構想 → 100% 希望（高難極奢侈，除非急缺核心希望否則不對合）',
+    '異類混搭（如 遺願 + 靈感）→ 各 50% 機率產出對應類型',
+    '稀有度星級總和：< 4✦ 尋常 ｜ 4–5✦ 高級 ｜ 6✦+ 稀有（注意二星池亦含枯木新枝等神物）',
+  ],
 };
 
 const runs = [];
@@ -450,6 +482,10 @@ for (const v of (sarkazReplays.videos || [])) {
   // Skip completely empty videos with no decisions, no actions, no fights
   if (!decisions.length && !actions.length && !fightSummaries.length) continue;
 
+  const truthDecisionsCount = decisions.filter(
+    d => TRUTH_TYPES.has(d.type) || TRUTH_RE.test(d.notes || '')
+  ).length;
+
   runs.push({
     id: v.key || `run_${v.bv}_${v.part || 1}`,
     theme: 'sarkaz',
@@ -468,6 +504,7 @@ for (const v of (sarkazReplays.videos || [])) {
     draftSummary: v.draft || '',
     restrictions: v.restrictions || '',
     decisions,
+    truthDecisionsCount,
     actions,
     fights: fightSummaries,
     operators: [...opSet],
@@ -548,6 +585,7 @@ const dataset = {
   videos,
   runs,
   macroCards,
+  synthesisGuide,
 };
 
 fs.mkdirSync(OUT_DIR, { recursive: true });
