@@ -223,6 +223,7 @@
             <option value="all">全部場次（含推演）</option>
             <option value="annotated">僅含逐幀決策筆記</option>
             <option value="synthesized">僅看無筆記場次（社群推演）</option>
+            <option value="bilibili">僅看 B 站擴充收錄</option>
           </select>
         </div>
       </section>
@@ -285,6 +286,17 @@
     </div>
     <div class="drawer-actions" id="runDrawerActions"></div>
     <div class="drawer-body">
+      <div id="runPlayerWrap" class="player-wrap hidden">
+        <iframe
+          id="runBiliIframe"
+          class="bili-iframe"
+          src=""
+          title="Bilibili 整局影片預覽"
+          allowfullscreen
+          sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"
+        ></iframe>
+      </div>
+
       <section class="drawer-section hidden" id="runSummarySec">
         <h3>整局脈絡與路線摘要</h3>
         <div id="runSummaryContent" class="run-summary-grid"></div>

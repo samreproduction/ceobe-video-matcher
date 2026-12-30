@@ -511,6 +511,45 @@ for (const v of (sarkazReplays.videos || [])) {
   });
 }
 
+// Merge extra Bilibili full-run Sarkaz videos if present
+let extraRunsCount = 0;
+const extraRunsPath = path.join(OUT_DIR, 'extra_runs.json');
+if (fs.existsSync(extraRunsPath)) {
+  const existingRunBvs = new Set(runs.map(r => r.bv).filter(Boolean));
+  const extraRuns = JSON.parse(fs.readFileSync(extraRunsPath, 'utf8'));
+  for (const r of extraRuns) {
+    if (!r || !r.bv || existingRunBvs.has(r.bv)) continue;
+    existingRunBvs.add(r.bv);
+    runs.push({
+      id: `bili_${r.bv}`,
+      theme: 'sarkaz',
+      themeLabel: '薩卡茲',
+      source: 'bilibili',
+      bv: r.bv,
+      part: r.part || 1,
+      url: r.url || cleanBiliUrl(r.bv, r.part || 1, 0),
+      title: r.title || '',
+      player: r.player || '',
+      date: r.date || '',
+      band: r.band || '',
+      difficulty: r.difficulty ?? null,
+      combo: r.combo || '',
+      context: r.context || '',
+      pathSummary: '',
+      draftSummary: '',
+      restrictions: '',
+      durationSec: r.durationSec || 0,
+      playCount: r.playCount || 0,
+      decisions: [],
+      truthDecisionsCount: 0,
+      actions: [],
+      fights: [],
+      operators: Array.isArray(r.operators) ? r.operators : [],
+    });
+    extraRunsCount++;
+  }
+}
+
 // Sami decision rule cards + Sui visit clips
 const macroCards = [];
 const samiDec = loadJson('sami/decisions.json');
@@ -576,6 +615,7 @@ const dataset = {
     totalStages: stages.length,
     totalOperators: Object.keys(operators).length,
     totalRuns: runs.length,
+    extraRunsCount,
     totalDecisions: runs.reduce((acc, r) => acc + r.decisions.length, 0),
     totalActions: runs.reduce((acc, r) => acc + r.actions.length, 0),
     totalMacroCards: macroCards.length,
@@ -599,7 +639,7 @@ console.log('Generated dataset successfully!');
 console.log('Total videos:', dataset.meta.totalVideos);
 console.log('Total stages:', dataset.meta.totalStages);
 console.log('Total operators:', dataset.meta.totalOperators);
-console.log('Total runs:', dataset.meta.totalRuns, 'decisions:', dataset.meta.totalDecisions, 'actions:', dataset.meta.totalActions);
+console.log('Total runs:', dataset.meta.totalRuns, '(extra Bilibili:', dataset.meta.extraRunsCount + ')', 'decisions:', dataset.meta.totalDecisions, 'actions:', dataset.meta.totalActions);
 console.log('Total macroCards:', dataset.meta.totalMacroCards);
 console.log('Themes:', dataset.meta.themes);
 console.log('dataset.json size:', (Buffer.byteLength(jsonStr, 'utf8') / 1024 / 1024).toFixed(2), 'MB');

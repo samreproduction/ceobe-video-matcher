@@ -49,6 +49,8 @@
     runDrawerTitle: document.getElementById('runDrawerTitle'),
     runDrawerMeta: document.getElementById('runDrawerMeta'),
     runDrawerActions: document.getElementById('runDrawerActions'),
+    runPlayerWrap: document.getElementById('runPlayerWrap'),
+    runBiliIframe: document.getElementById('runBiliIframe'),
     runSummarySec: document.getElementById('runSummarySec'),
     runSummaryContent: document.getElementById('runSummaryContent'),
     runAnalysisSec: document.getElementById('runAnalysisSec'),
@@ -155,6 +157,7 @@
       const hasDec = r.decisions && r.decisions.length > 0;
       if (state.noteMode === 'annotated' && !hasDec) return false;
       if (state.noteMode === 'synthesized' && hasDec) return false;
+      if (state.noteMode === 'bilibili' && r.source !== 'bilibili') return false;
       if (q) {
         const hay = [
           r.title,
@@ -234,12 +237,15 @@
               ${r.combo ? `<span class="tag tag-combo">${esc(r.combo)} 連打</span>` : ''}
               ${r.difficulty ? `<span class="tag tag-diff">N${r.difficulty}</span>` : ''}
               ${r.band ? `<span class="tag tag-band">${esc(r.band)}</span>` : ''}
+              ${r.source === 'bilibili' ? `<span class="tag tag-bili-ext">B站擴充</span>` : ''}
               ${!hasDec ? `<span class="tag tag-synth">AI × 社群路線推演</span>` : ''}
             </div>
             <h3 class="vc-title">${esc(r.title)}</h3>
             <div class="vc-meta">
               ${r.player ? `<span>玩家：${esc(r.player)}</span>` : ''}
               ${r.date ? `<span>日期：${esc(r.date)}</span>` : ''}
+              ${r.durationSec ? `<span>片長：${formatTime(r.durationSec)}</span>` : ''}
+              ${r.playCount ? `<span>播放：${r.playCount >= 10000 ? (r.playCount / 10000).toFixed(1) + '萬' : r.playCount}</span>` : ''}
               ${r.bv ? `<span><code>${esc(r.bv)}${r.part > 1 ? ' P' + r.part : ''}</code></span>` : ''}
             </div>
           </div>
@@ -367,7 +373,24 @@
 
     el.runDrawerActions.innerHTML = `
       <a class="btn-bili" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">在 B 站開啟完整影片</a>
+      <button class="btn-secondary" id="btnToggleRunEmbed" type="button">站內嵌入播放器預覽</button>
     `;
+    el.runPlayerWrap.classList.add('hidden');
+    el.runBiliIframe.src = '';
+    const embedBtn = document.getElementById('btnToggleRunEmbed');
+    if (embedBtn) {
+      embedBtn.addEventListener('click', () => {
+        const hidden = el.runPlayerWrap.classList.contains('hidden');
+        if (hidden) {
+          const p = r.part && r.part > 1 ? `&page=${r.part}` : '&page=1';
+          el.runBiliIframe.src = `https://player.bilibili.com/player.html?bvid=${encodeURIComponent(r.bv)}${p}&autoplay=0&high_quality=1`;
+          el.runPlayerWrap.classList.remove('hidden');
+        } else {
+          el.runPlayerWrap.classList.add('hidden');
+          el.runBiliIframe.src = '';
+        }
+      });
+    }
 
     // Summary boxes
     const MA = window.MacroAnalyzer;
@@ -538,6 +561,8 @@
 
   function closeRunDrawer() {
     state.activeRunId = null;
+    if (el.runBiliIframe) el.runBiliIframe.src = '';
+    if (el.runPlayerWrap) el.runPlayerWrap.classList.add('hidden');
     el.runDrawerBackdrop.classList.add('hidden');
     el.runDetailDrawer.classList.add('hidden');
     document.body.classList.remove('drawer-open');

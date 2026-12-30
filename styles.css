@@ -1586,3 +1586,10 @@ a.inline-ts:hover {
 .truth-mix-pill strong {
   color: #6ee7b7;
 }
+
+/* Extra Bilibili Full-Run Badge */
+.tag-bili-ext {
+  background: rgba(251, 114, 153, 0.16);
+  border: 1px solid rgba(251, 114, 153, 0.45);
+  color: #fda4af;
+}
