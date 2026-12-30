@@ -367,6 +367,16 @@ for (const v of bfRefs) {
   if (st) st.videoCount++;
 }
 
+// Exclude solo roguelike challenge videos — keep normal full-squad runs only
+const SOLO_TITLE_RE = /单人|單人|全程单|一人通关|独狼|\bsolo\b/i;
+
+// Remove solo roguelike challenge videos from videos list as well
+const filteredVideos = videos.filter(v => !SOLO_TITLE_RE.test(v.title || ''));
+const removedSoloVideos = videos.length - filteredVideos.length;
+videos.length = 0;
+videos.push(...filteredVideos);
+if (removedSoloVideos > 0) console.log('Removed solo challenge videos from videos list:', removedSoloVideos);
+
 // Filter operators to those present in videos OR all 453 (keep all 453 so user can search any operator!)
 const opUsageCount = {};
 for (const v of videos) {
@@ -479,6 +489,8 @@ for (const v of (sarkazReplays.videos || [])) {
   for (const a of actions) if (a.name) opSet.add(a.name);
   for (const f of fightSummaries) for (const n of f.roster) if (n) opSet.add(n);
 
+  // Skip solo roguelike challenge videos
+  if (SOLO_TITLE_RE.test(v.title || '')) continue;
   // Skip completely empty videos with no decisions, no actions, no fights
   if (!decisions.length && !actions.length && !fightSummaries.length) continue;
 
@@ -519,6 +531,7 @@ if (fs.existsSync(extraRunsPath)) {
   const extraRuns = JSON.parse(fs.readFileSync(extraRunsPath, 'utf8'));
   for (const r of extraRuns) {
     if (!r || !r.bv || existingRunBvs.has(r.bv)) continue;
+    if (SOLO_TITLE_RE.test(r.title || '')) continue;
     existingRunBvs.add(r.bv);
     runs.push({
       id: `bili_${r.bv}`,

@@ -7,17 +7,20 @@ const DATASET_JS = path.join(ROOT, 'data', 'dataset.js');
 const OUT_FILE = path.join(ROOT, 'data', 'extra_runs.json');
 
 const QUERIES = [
-  '萨卡兹肉鸽 N18 245连打 全程',
-  '萨卡兹的无终奇语 N18 245结局 通关',
-  '萨卡兹的无终奇语 N18 拟态学者 245',
-  '萨卡兹的无终奇语 N18 蓝图测绘 全程',
-  '萨卡兹的无终奇语 N18 点刺成锭 全程',
-  '萨卡兹的无终奇语 N18 24结局 全程',
-  '萨卡兹的无终奇语 N18 235结局 全程',
-  '萨卡兹肉鸽 N18 死仇 全程 通关',
-  '萨卡兹肉鸽 N18 美愿 运营 思路 全程',
-  '萨卡兹的无终奇语 N18 魂灵护送 远程战术 突击战术 全程',
+  '萨卡兹肉鸽 N18 蓝图测绘 分队 245 通关',
+  '萨卡兹肉鸽 N18 拟态学者 分队 245 通关',
+  '萨卡兹肉鸽 N18 点刺成锭 分队 全程 通关',
+  '萨卡兹肉鸽 N18 魂灵护送 分队 全程 通关',
+  '萨卡兹肉鸽 N18 远程战术 分队 245 通关',
+  '萨卡兹肉鸽 N18 突击战术 分队 全程 通关',
+  '萨卡兹肉鸽 N18 24结局 连打 分队 通关',
+  '萨卡兹肉鸽 N18 235结局 连打 通关',
+  '萨卡兹的无终奇语 N18 死仇 分队 通关',
+  '萨卡兹的无终奇语 N18 美愿 运营 思路 通关',
 ];
+
+const SOLO_RE = /单人|單人|全程单|一人通关|独狼|\bsolo\b/i;
+const OTHER_THEME_RE = /界园|萨米|水月|傀影|黑流/i;
 
 const BAND_PATTERNS = [
   ['蓝图测绘分队', /蓝图测绘|蓝图/],
@@ -143,13 +146,30 @@ async function main() {
   vm.createContext(sandbox);
   vm.runInContext(fs.readFileSync(DATASET_JS, 'utf8'), sandbox);
   const existing = sandbox.window.CEOBE_DATASET;
-  const existingBvs = new Set((existing.runs || []).map(r => r.bv).filter(Boolean));
+  const existingBvs = new Set(
+    (existing.runs || []).filter(r => r.source !== 'bilibili').map(r => r.bv).filter(Boolean)
+  );
   const opNames = Object.keys(existing.operators || {}).sort((a, b) => b.length - a.length);
 
   console.log(`Loaded ${existingBvs.size} existing run BVs and ${opNames.length} operators.`);
 
   const candidates = new Map();
   let okQueries = 0;
+
+  // Preserve existing non-solo, Sarkaz-only entries in extra_runs.json
+  if (fs.existsSync(OUT_FILE)) {
+    try {
+      const prev = JSON.parse(fs.readFileSync(OUT_FILE, 'utf8'));
+      for (const item of prev) {
+        if (!item || !item.bv) continue;
+        if (existingBvs.has(item.bv)) continue;
+        if (SOLO_RE.test(item.title || '')) continue;
+        if (OTHER_THEME_RE.test(item.title || '')) continue;
+        candidates.set(item.bv, item);
+      }
+      console.log(`Preserved ${candidates.size} non-solo Sarkaz runs from previous extra_runs.json.`);
+    } catch {}
+  }
 
   for (const q of QUERIES) {
     const url = `https://api.bilibili.com/x/web-interface/search/type?search_type=video&keyword=${encodeURIComponent(q)}&page=1&page_size=20&order=totalrank`;
@@ -162,13 +182,13 @@ async function main() {
       });
       if (!res.ok) {
         console.warn(`Query failed (${res.status}): ${q}`);
-        await sleep(350);
+        await sleep(500);
         continue;
       }
       const json = await res.json();
       if (json.code !== 0 || !json.data || !Array.isArray(json.data.result)) {
         console.warn(`Query non-zero code (${json.code}): ${q}`);
-        await sleep(350);
+        await sleep(500);
         continue;
       }
       okQueries++;
@@ -182,6 +202,8 @@ async function main() {
         const desc = stripTags(item.description || '').replace(/\s+/g, ' ');
         const durationSec = parseDuration(item.duration);
         if (durationSec < 1200) continue; // require >= 20 min full-run video
+        if (SOLO_RE.test(title)) continue; // exclude solo roguelike videos
+        if (OTHER_THEME_RE.test(title)) continue; // Sarkaz only
         if (!/萨卡兹|无终奇语|245|235|135|24结局|肉鸽|蓝图|拟态|点刺|死仇|美愿/.test(title)) continue;
         // Avoid non-Arknights false positives
         if (/原神|崩坏|星穹|绝区零|鸣潮/.test(title)) continue;
@@ -220,7 +242,7 @@ async function main() {
     } catch (err) {
       console.warn(`Query error "${q}":`, err.message);
     }
-    await sleep(350);
+    await sleep(500);
   }
 
   const ranked = [...candidates.values()].sort((a, b) => {
