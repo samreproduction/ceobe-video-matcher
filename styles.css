@@ -1402,3 +1402,117 @@ body.drawer-open {
   margin-top: auto;
   padding-top: 4px;
 }
+
+/* Inline formatted timestamp badges inside notes */
+.inline-ts {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  border-radius: 4px;
+  padding: 0 5px;
+  margin: 0 1px;
+  text-decoration: none;
+  line-height: 1.45;
+  vertical-align: baseline;
+}
+a.inline-ts:hover {
+  background: rgba(245, 158, 11, 0.32);
+  color: #fff;
+}
+
+/* Decision Reason & Payoff Insight Box */
+.dec-insight {
+  margin-top: 7px;
+  padding: 7px 10px;
+  background: rgba(16, 185, 129, 0.07);
+  border-left: 2px solid rgba(16, 185, 129, 0.55);
+  border-radius: 0 6px 6px 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #cbd5e1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.dec-insight strong {
+  color: #6ee7b7;
+}
+
+/* Synthesized Route Analysis Tag & Cards */
+.tag-synth {
+  background: var(--violet-soft);
+  border: 1px solid rgba(139, 92, 246, 0.45);
+  color: #c4b5fd;
+}
+
+.analysis-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.analysis-note {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.analysis-band-box {
+  background: rgba(56, 189, 248, 0.07);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.phase-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.phase-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--violet);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.phase-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #ddd6fe;
+  margin-bottom: 2px;
+}
+
+.phase-row {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 8px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: #cbd5e1;
+}
+.phase-row strong {
+  color: var(--amber);
+  font-weight: 700;
+}
+
+.phase-evidence {
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border);
+  font-size: 11.5px;
+  color: #6ee7b7;
+}

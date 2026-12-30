@@ -217,11 +217,13 @@
             autocomplete="off"
           />
         </div>
-        <div class="checkbox-row" style="margin-top:10px;">
-          <label>
-            <input type="checkbox" id="routeOnlyDec" checked />
-            只顯示含路線決策筆記的場次
-          </label>
+        <div class="field-group" style="margin-top:10px;">
+          <label class="field-label" for="routeNoteMode">筆記來源篩選</label>
+          <select id="routeNoteMode" class="toolbar-select full-w">
+            <option value="all">全部場次（含推演）</option>
+            <option value="annotated">僅含逐幀決策筆記</option>
+            <option value="synthesized">僅看無筆記場次（社群推演）</option>
+          </select>
         </div>
       </section>
 
@@ -286,6 +288,11 @@
       <section class="drawer-section hidden" id="runSummarySec">
         <h3>整局脈絡與路線摘要</h3>
         <div id="runSummaryContent" class="run-summary-grid"></div>
+      </section>
+
+      <section class="drawer-section" id="runAnalysisSec">
+        <h3>分隊思路與路線規劃解析（選擇理由 × 後續收益）</h3>
+        <div id="runAnalysisContent"></div>
       </section>
 
       <section class="drawer-section hidden" id="runActionsSec">
@@ -364,6 +371,7 @@
 
   <script src="data/dataset.js"></script>
   <script src="js/zh_norm.js"></script>
+  <script src="js/macro_analyzer.js"></script>
   <script src="js/matcher.js"></script>
   <script src="js/app.js"></script>
   <script src="js/route_app.js"></script>

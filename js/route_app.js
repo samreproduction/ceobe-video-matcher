@@ -16,7 +16,7 @@
     combo: 'all',
     band: 'all',
     query: '',
-    onlyWithDec: true,
+    noteMode: 'all', // 'all' | 'annotated' | 'synthesized'
     sortBy: 'decisions',
     macroTheme: 'all',
     pageSize: 16,
@@ -32,7 +32,7 @@
     btnRouteReset: document.getElementById('btnRouteReset'),
     routeBandSelect: document.getElementById('routeBandSelect'),
     routeOpSearch: document.getElementById('routeOpSearch'),
-    routeOnlyDec: document.getElementById('routeOnlyDec'),
+    routeNoteMode: document.getElementById('routeNoteMode'),
     routeSortBy: document.getElementById('routeSortBy'),
     routeTotalRuns: document.getElementById('routeTotalRuns'),
     routeSummarySub: document.getElementById('routeSummarySub'),
@@ -51,6 +51,8 @@
     runDrawerActions: document.getElementById('runDrawerActions'),
     runSummarySec: document.getElementById('runSummarySec'),
     runSummaryContent: document.getElementById('runSummaryContent'),
+    runAnalysisSec: document.getElementById('runAnalysisSec'),
+    runAnalysisContent: document.getElementById('runAnalysisContent'),
     runActionsSec: document.getElementById('runActionsSec'),
     runActionsContent: document.getElementById('runActionsContent'),
     runDecSec: document.getElementById('runDecSec'),
@@ -147,7 +149,9 @@
         return false;
       }
       if (state.band !== 'all' && r.band !== state.band) return false;
-      if (state.onlyWithDec && (!r.decisions || !r.decisions.length)) return false;
+      const hasDec = r.decisions && r.decisions.length > 0;
+      if (state.noteMode === 'annotated' && !hasDec) return false;
+      if (state.noteMode === 'synthesized' && hasDec) return false;
       if (q) {
         const hay = [
           r.title,
@@ -186,7 +190,7 @@
 
     if (!filtered.length) {
       el.routeRunList.innerHTML =
-        '<div class="empty-state">找不到符合條件的整局覆盤，請放寬篩選條件或取消勾選「只顯示含路線決策筆記的場次」。</div>';
+        '<div class="empty-state">找不到符合條件的整局覆盤，請放寬篩選條件或切換「筆記來源篩選」。</div>';
       el.routeLoadMoreWrap.classList.add('hidden');
       return;
     }
@@ -211,7 +215,12 @@
       ? earlyRecruits.map(a => `<span class="crew-chip match-exact">${esc(a.name)} <span class="crew-skill">${a.zone === 0 ? '開局' : a.zone + '層'}</span></span>`).join('')
       : r.operators.slice(0, 6).map(n => `<span class="crew-chip">${esc(n)}</span>`).join('');
 
-    const summarySnippet = r.pathSummary || r.draftSummary || (r.decisions[0] ? r.decisions[0].notes : '');
+    const MA = window.MacroAnalyzer;
+    const hasDec = r.decisions && r.decisions.length > 0;
+    const rawSnippet = r.pathSummary || r.draftSummary || (hasDec ? r.decisions[0].notes : '');
+    const snippetHtml = rawSnippet
+      ? (MA ? MA.formatNoteHtml(rawSnippet, r.bv, r.part) : esc(rawSnippet))
+      : (MA ? `<strong>推演路線：</strong>${esc(MA.synthesizeRunAnalysis(r).bandInfo.routeTip)}` : '');
 
     return `
       <article class="video-card ${r.combo === '245' ? 'exact-stage' : ''}">
@@ -222,6 +231,7 @@
               ${r.combo ? `<span class="tag tag-combo">${esc(r.combo)} 連打</span>` : ''}
               ${r.difficulty ? `<span class="tag tag-diff">N${r.difficulty}</span>` : ''}
               ${r.band ? `<span class="tag tag-band">${esc(r.band)}</span>` : ''}
+              ${!hasDec ? `<span class="tag tag-synth">AI × 社群路線推演</span>` : ''}
             </div>
             <h3 class="vc-title">${esc(r.title)}</h3>
             <div class="vc-meta">
@@ -230,10 +240,16 @@
               ${r.bv ? `<span><code>${esc(r.bv)}${r.part > 1 ? ' P' + r.part : ''}</code></span>` : ''}
             </div>
           </div>
-          <div class="vc-score-box ${r.decisions.length >= 10 ? 'high' : 'mid'}">
-            <div class="vc-score-num">${r.decisions.length}</div>
-            <div class="vc-score-label">路線決策</div>
-          </div>
+          ${hasDec
+            ? `<div class="vc-score-box ${r.decisions.length >= 10 ? 'high' : 'mid'}">
+                <div class="vc-score-num">${r.decisions.length}</div>
+                <div class="vc-score-label">路線決策</div>
+              </div>`
+            : `<div class="vc-score-box low">
+                <div class="vc-score-num" style="font-size:15px;color:#c4b5fd;">推演</div>
+                <div class="vc-score-label">運營解析</div>
+              </div>`
+          }
         </div>
 
         <div class="run-metrics">
@@ -243,7 +259,7 @@
         </div>
 
         ${previewOps ? `<div class="vc-team">${previewOps}</div>` : ''}
-        ${summarySnippet ? `<div class="vc-takeaway">${esc(summarySnippet)}</div>` : ''}
+        ${snippetHtml ? `<div class="vc-takeaway">${snippetHtml}</div>` : ''}
 
         <div class="vc-actions">
           <button class="btn-primary" type="button" data-open-run="${esc(r.id)}">學習整局路線與運營思路</button>
@@ -291,12 +307,21 @@
       el.runDecTimeline.innerHTML = '<li class="timeline-item"><span class="timeline-note" style="color:var(--text-muted);">此篩選下沒有決策節點，請切換回「全部」。</span></li>';
       return;
     }
+    const MA = window.MacroAnalyzer;
     el.runDecTimeline.innerHTML = filtered
       .map(d => {
         let deltaHtml = '';
         if (d.before && d.before.length >= 2 && d.after && d.after.length >= 2) {
           deltaHtml = `<span class="dec-delta">資源/負荷：${d.before.slice(1).join('/')} → ${d.after.slice(1).join('/')}</span>`;
         }
+        const noteHtml = MA ? MA.formatNoteHtml(d.notes, r.bv, r.part) : esc(d.notes);
+        const insight = MA ? MA.explainDecision(d, r) : null;
+        const insightHtml = insight
+          ? `<div class="dec-insight">
+              <div><strong>理由：</strong>${esc(insight.reason)}</div>
+              <div><strong>收益：</strong>${esc(insight.payoff)}</div>
+            </div>`
+          : '';
         return `
           <li class="timeline-item">
             <a class="time-link" href="${esc(biliUrl(r.bv, r.part, d.t))}" target="_blank" rel="noopener noreferrer">
@@ -307,7 +332,8 @@
                 <span class="dec-badge ${decBadgeClass(d.type)}">${esc(d.typeLabel)}</span>
                 ${deltaHtml}
               </div>
-              <div class="timeline-note">${esc(d.notes)}</div>
+              <div class="timeline-note">${noteHtml}</div>
+              ${insightHtml}
             </div>
           </li>
         `;
@@ -340,16 +366,51 @@
     `;
 
     // Summary boxes
+    const MA = window.MacroAnalyzer;
     const sumBlocks = [];
-    if (r.context) sumBlocks.push(`<div class="run-sum-box"><strong>背景脈絡</strong>${esc(r.context)}</div>`);
-    if (r.pathSummary) sumBlocks.push(`<div class="run-sum-box"><strong>路線規劃</strong>${esc(r.pathSummary)}</div>`);
-    if (r.draftSummary) sumBlocks.push(`<div class="run-sum-box"><strong>關鍵換陣</strong>${esc(r.draftSummary)}</div>`);
-    if (r.restrictions) sumBlocks.push(`<div class="run-sum-box"><strong>限制條件</strong>${esc(r.restrictions)}</div>`);
+    if (r.context) sumBlocks.push(`<div class="run-sum-box"><strong>背景脈絡</strong>${MA ? MA.formatNoteHtml(r.context, r.bv, r.part) : esc(r.context)}</div>`);
+    if (r.pathSummary) sumBlocks.push(`<div class="run-sum-box"><strong>路線規劃</strong>${MA ? MA.formatNoteHtml(r.pathSummary, r.bv, r.part) : esc(r.pathSummary)}</div>`);
+    if (r.draftSummary) sumBlocks.push(`<div class="run-sum-box"><strong>關鍵換陣</strong>${MA ? MA.formatNoteHtml(r.draftSummary, r.bv, r.part) : esc(r.draftSummary)}</div>`);
+    if (r.restrictions) sumBlocks.push(`<div class="run-sum-box"><strong>限制條件</strong>${MA ? MA.formatNoteHtml(r.restrictions, r.bv, r.part) : esc(r.restrictions)}</div>`);
     if (sumBlocks.length) {
       el.runSummarySec.classList.remove('hidden');
       el.runSummaryContent.innerHTML = sumBlocks.join('');
     } else {
       el.runSummarySec.classList.add('hidden');
+    }
+
+    // Operational & Route Planning Analysis (Band + Phase breakdown)
+    if (MA && el.runAnalysisSec && el.runAnalysisContent) {
+      const analysis = MA.synthesizeRunAnalysis(r);
+      const hasDec = r.decisions && r.decisions.length > 0;
+      const tagsHtml = analysis.tags
+        .map(t => `<span class="tag tag-synth">${esc(t)}</span>`)
+        .join('');
+      const phasesHtml = analysis.phases
+        .map(p => `
+          <div class="phase-card">
+            <div class="phase-title">${esc(p.stage)}</div>
+            <div class="phase-row"><strong>路線選擇</strong><span>${esc(p.routeChoice)}</span></div>
+            <div class="phase-row"><strong>背後理由</strong><span>${esc(p.reason)}</span></div>
+            <div class="phase-row"><strong>後續收益</strong><span>${esc(p.payoff)}</span></div>
+            ${p.evidence ? `<div class="phase-evidence">${esc(p.evidence)}</div>` : ''}
+          </div>
+        `)
+        .join('');
+      el.runAnalysisSec.classList.remove('hidden');
+      el.runAnalysisContent.innerHTML = `
+        <div class="analysis-meta">
+          <span class="tag tag-synth">社群理解 × 本局實錄抓位推演</span>
+          ${!hasDec ? '<span class="analysis-note">本局來源未附逐幀決策筆記，以下結合分隊特性、結局連打規則與本局抓位推演運營思路。</span>' : '<span class="analysis-note">可與下方逐幀決策時間軸對照閱讀。</span>'}
+        </div>
+        ${tagsHtml ? `<div class="vc-badges" style="margin-bottom:10px;">${tagsHtml}</div>` : ''}
+        <div class="analysis-band-box">
+          <div class="phase-row"><strong>分隊核心</strong><span>${esc(analysis.bandInfo.style)}</span></div>
+          <div class="phase-row"><strong>路線原則</strong><span>${esc(analysis.bandInfo.routeTip)}</span></div>
+          <div class="phase-row"><strong>長期收益</strong><span>${esc(analysis.bandInfo.payoff)}</span></div>
+        </div>
+        <div class="phase-list">${phasesHtml}</div>
+      `;
     }
 
     // Floor-by-floor Recruit & Promotion Flow
@@ -437,11 +498,11 @@
     state.combo = 'all';
     state.band = 'all';
     state.query = '';
-    state.onlyWithDec = true;
+    state.noteMode = 'all';
     state.sortBy = 'decisions';
     el.routeBandSelect.value = 'all';
     el.routeOpSearch.value = '';
-    el.routeOnlyDec.checked = true;
+    el.routeNoteMode.value = 'all';
     el.routeSortBy.value = 'decisions';
     el.comboChips.querySelectorAll('.chip').forEach(b => b.classList.toggle('active', b.dataset.combo === 'all'));
     renderRuns(true);
@@ -457,8 +518,8 @@
     renderRuns(true);
   });
 
-  el.routeOnlyDec.addEventListener('change', e => {
-    state.onlyWithDec = e.target.checked;
+  el.routeNoteMode.addEventListener('change', e => {
+    state.noteMode = e.target.value;
     renderRuns(true);
   });
 

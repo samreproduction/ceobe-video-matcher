@@ -442,7 +442,7 @@
 
         ${reasonsHtml ? `<div class="vc-reasons">${reasonsHtml}</div>` : ''}
         <div class="vc-team">${teamHtml}</div>
-        ${v.takeaway ? `<div class="vc-takeaway">${esc(v.takeaway)}</div>` : ''}
+        ${v.takeaway ? `<div class="vc-takeaway">${window.MacroAnalyzer ? window.MacroAnalyzer.formatNoteHtml(v.takeaway, v.bv, v.part) : esc(v.takeaway)}</div>` : ''}
 
         <div class="vc-actions">
           <button class="btn-primary" type="button" data-open-drawer="${esc(v.uid)}">查看打法詳情與時間軸</button>
@@ -528,7 +528,9 @@
     // Takeaway
     if (v.takeaway) {
       el.drawerTakeawaySec.classList.remove('hidden');
-      el.drawerTakeaway.textContent = v.takeaway;
+      el.drawerTakeaway.innerHTML = window.MacroAnalyzer
+        ? window.MacroAnalyzer.formatNoteHtml(v.takeaway, v.bv, v.part)
+        : esc(v.takeaway);
     } else {
       el.drawerTakeawaySec.classList.add('hidden');
     }
@@ -582,7 +584,7 @@
             <a class="time-link" href="${esc(biliUrl(v.bv, v.part, p.t))}" target="_blank" rel="noopener noreferrer">
               ${formatTime(p.t)}
             </a>
-            <span class="timeline-note">${esc(p.note)}</span>
+            <span class="timeline-note">${window.MacroAnalyzer ? window.MacroAnalyzer.formatNoteHtml(p.note, v.bv, v.part) : esc(p.note)}</span>
           </li>
         `)
         .join('');
