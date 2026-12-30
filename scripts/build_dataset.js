@@ -384,10 +384,150 @@ for (const op of Object.values(operators)) {
   if (!op.count) op.count = 0;
 }
 
+// 4. Build Route & Macro Learning Dataset
+function parseEndingCombo(title) {
+  const t = String(title || '');
+  const m = t.match(/([1-5]{2,4})\s*结局/);
+  if (m) return m[1];
+  const m2 = t.match(/([1-5])\s*[+＋]\s*([1-5])(?:\s*[+＋]\s*([1-5]))?(?:\s*[+＋]\s*([1-5]))?\s*结局/);
+  if (m2) return [m2[1], m2[2], m2[3], m2[4]].filter(Boolean).join('');
+  return '';
+}
+
+const DEC_LABELS = {
+  free: '免費刷新',
+  paid: '付費刷新',
+  vertical: '縱向開路',
+  cancel: '取消止損',
+  delayed: '延後處理',
+  open: '揭曉開格',
+  relief: '負荷減壓',
+  inspiration: '靈感運用',
+  event: '事件抉擇',
+  truth: '真相/思維',
+  arrival: '進層選擇',
+  bearers: '負荷變動',
+  bearer: '負荷變動',
+  store: '商店決策',
+  boundary: '邊界節點',
+  blocked: '路徑受阻',
+  refresh: '刷新',
+  mix: '複合操作',
+  discard: '捨棄',
+};
+
+const runs = [];
+for (const v of (sarkazReplays.videos || [])) {
+  const combo = parseEndingCombo(v.title);
+  const decisions = (v.decisions || []).map(d => ({
+    t: Math.round((d.t || 0) * 10) / 10,
+    type: d.type || 'event',
+    typeLabel: DEC_LABELS[d.type] || d.type || '決策',
+    notes: d.notes || '',
+    before: Array.isArray(d.before) ? d.before : [],
+    after: Array.isArray(d.after) ? d.after : [],
+  }));
+  const actions = (v.actions || []).map(a => ({
+    t: Math.round((a.t || 0) * 10) / 10,
+    name: a.name || '',
+    action: a.action || 'recruit',
+    zone: typeof a.zone === 'number' ? a.zone : 0,
+  }));
+  const fightSummaries = (v.fights || []).map(f => ({
+    stage: f.stage || '',
+    from: Math.floor(f.from || 0),
+    to: Math.floor(f.to || 0),
+    rosterCount: Array.isArray(f.roster) ? f.roster.length : 0,
+    roster: Array.isArray(f.roster) ? f.roster.slice(0, 14) : [],
+    note: Array.isArray(f.notes) && f.notes.length ? String(f.notes[0]) : '',
+  }));
+
+  // Collect all unique operators appearing in actions or fights
+  const opSet = new Set();
+  for (const a of actions) if (a.name) opSet.add(a.name);
+  for (const f of fightSummaries) for (const n of f.roster) if (n) opSet.add(n);
+
+  // Skip completely empty videos with no decisions, no actions, no fights
+  if (!decisions.length && !actions.length && !fightSummaries.length) continue;
+
+  runs.push({
+    id: v.key || `run_${v.bv}_${v.part || 1}`,
+    theme: 'sarkaz',
+    themeLabel: '薩卡茲',
+    bv: v.bv || '',
+    part: v.part || 1,
+    url: cleanBiliUrl(v.bv, v.part || 1, 0),
+    title: v.title || '',
+    player: v.player || '',
+    date: v.date || '',
+    band: v.band || '',
+    difficulty: v.difficulty ?? null,
+    combo, // e.g. '245', '24', '235', '135', ''
+    context: v.context || '',
+    pathSummary: v.path || '',
+    draftSummary: v.draft || '',
+    restrictions: v.restrictions || '',
+    decisions,
+    actions,
+    fights: fightSummaries,
+    operators: [...opSet],
+  });
+}
+
+// Sami decision rule cards + Sui visit clips
+const macroCards = [];
+const samiDec = loadJson('sami/decisions.json');
+for (const c of (samiDec.cards || [])) {
+  macroCards.push({
+    id: `sm_card_${c.id}`,
+    theme: 'sami',
+    themeLabel: '薩米',
+    kind: c.topic || '路線',
+    title: c.title || '',
+    when: c.when || '',
+    observation: c.observation || '',
+    rule: c.rule || '',
+    limit: c.limit || '',
+    difficulty: samiDec.difficulty || 15,
+    clips: (c.clips || []).map(cl => ({
+      bv: cl.bv || '',
+      part: cl.part || 1,
+      at: Math.floor(cl.at || 0),
+      author: cl.author || '',
+      url: cleanBiliUrl(cl.bv, cl.part || 1, cl.at || 0),
+    })),
+  });
+}
+
+const suiVisits = loadJson('sui/visits.json');
+for (const cl of (suiVisits.Clips || [])) {
+  const times = Array.isArray(cl.Times) ? cl.Times : [];
+  const firstT = times.length ? Math.floor(times[0]) : 0;
+  macroCards.push({
+    id: `su_clip_${cl.No}`,
+    theme: 'sui',
+    themeLabel: '界園',
+    kind: cl.Kind || '運營',
+    title: cl.Title || '',
+    when: times.length ? `時間點：${times.map(t => Math.floor(t) + 's').join(' / ')}` : '',
+    observation: cl.Seen || '',
+    rule: cl.Use || '',
+    limit: cl.Limit || '',
+    difficulty: cl.Level || null,
+    clips: cl.Bv ? [{
+      bv: cl.Bv,
+      part: 1,
+      at: firstT,
+      author: suiVisits.Author || '',
+      url: cleanBiliUrl(cl.Bv, 1, firstT),
+    }] : [],
+  });
+}
+
 const dataset = {
   meta: {
     generatedAt: new Date().toISOString(),
-    source: 'Ceobe-Bento-v0.36.0-TW (videos, stages & lineups only)',
+    source: 'Ceobe-Bento-v0.36.0-TW (videos, stages, lineups & route decisions)',
     themes: THEMES.map(t => ({
       id: t.id,
       label: t.label,
@@ -398,10 +538,16 @@ const dataset = {
     totalVideos: videos.length,
     totalStages: stages.length,
     totalOperators: Object.keys(operators).length,
+    totalRuns: runs.length,
+    totalDecisions: runs.reduce((acc, r) => acc + r.decisions.length, 0),
+    totalActions: runs.reduce((acc, r) => acc + r.actions.length, 0),
+    totalMacroCards: macroCards.length,
   },
   operators,
   stages,
   videos,
+  runs,
+  macroCards,
 };
 
 fs.mkdirSync(OUT_DIR, { recursive: true });
@@ -415,5 +561,7 @@ console.log('Generated dataset successfully!');
 console.log('Total videos:', dataset.meta.totalVideos);
 console.log('Total stages:', dataset.meta.totalStages);
 console.log('Total operators:', dataset.meta.totalOperators);
+console.log('Total runs:', dataset.meta.totalRuns, 'decisions:', dataset.meta.totalDecisions, 'actions:', dataset.meta.totalActions);
+console.log('Total macroCards:', dataset.meta.totalMacroCards);
 console.log('Themes:', dataset.meta.themes);
 console.log('dataset.json size:', (Buffer.byteLength(jsonStr, 'utf8') / 1024 / 1024).toFixed(2), 'MB');
