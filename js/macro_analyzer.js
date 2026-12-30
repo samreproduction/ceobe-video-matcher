@@ -238,6 +238,9 @@
     const isBigEgg = /大蛋|滚蛋/.test(title);
     const isWonder = /奇观/.test(title);
     const isSpeedRun = /跑结局/.test(title);
+    const isTournament = /仙术杯|猫火杯|初赛|决赛|海选/.test(title);
+    const isNoEncounter = /无相遇/.test(title);
+    const isLowEncounter = /没不期|四不期/.test(title);
 
     const bandInfo = BAND_GUIDE[band] || {
       style: '依當前發券與掉落靈活調整發育節奏，兼顧道中作戰與結局前置。',
@@ -265,6 +268,10 @@
     // Tags describing this run's strategic archetype
     const tags = [];
     if (combo) tags.push(`${combo} 結局連打`);
+    else tags.push(isTournament ? '賽事高分／競速局' : '單結局／綜合路線局');
+    if (isTournament && combo) tags.push('賽事高分／競速局');
+    if (isNoEncounter) tags.push('無相遇節點限制');
+    if (isLowEncounter) tags.push('低不期／逆風止損局');
     if (isDeathFeud) tags.push('死仇打架流（以戰養戰）');
     if (isAllEmerg) tags.push('高壓全程緊急');
     if (isBigEgg) tags.push('超大蛋／高資源局');
@@ -272,57 +279,266 @@
     if (isSpeedRun) tags.push('跑結局速推節奏');
 
     const phases = [];
-
-    // Phase 1: Opening & Floor 1-2
     const earlyAct = fmtActs([0, 1, 2]);
-    phases.push({
-      stage: '1–2 層｜開局蓄力與鎖定 2 結局',
-      routeChoice: combo.includes('2')
-        ? '1 層優先吃 1–2 場緊急作戰攢希望與源石錠；2 層必走「命運所指」鎖定 5 層 2 結局雙王，並視開局發券決定是否縱向拐彎補商店／事件。'
-        : '前兩層以穩定過渡與快速精二核心為最高優先，能吃緊急就吃、扛不住則靠不期而遇或縱向開路避險。',
-      reason: isDeathFeud
-        ? '死仇路線不依賴固定國王套，必須在前兩層「超前發育」搶出希望與券循環，否則 3 層開始會被數值碾壓。'
-        : '前期希望最緊缺，必須盡快把核心輸出精二並建立低星過渡防線（如回費、阻擋、奶盾），才能撐起後續連打節奏。',
-      payoff: '確保進 3 層前核心已精二且血量健康，並提前把構想捏在手裡留給 4–5 層的硬性開路。',
-      evidence: earlyAct ? `本局實錄抓位（0–2 層）：${earlyAct}` : '',
-    });
-
-    // Phase 2: Floor 3-4
     const midAct = fmtActs([3, 4]);
-    phases.push({
-      stage: '3–4 層｜中盤發育與解鎖 4 結局（奎隆）',
-      routeChoice: combo.includes('4')
-        ? '3 層持續穿插緊急作戰維持經濟與招募券，4 層務必利用預留的構想／刷新尋找「失與得」並進「狹路相逢（打船）」以開啟 6 層 4 結局。'
-        : '3–4 層為陣容成型黃金期，路線以「緊急作戰＋商店」交替串聯，開始針對終局 Boss 補齊對策位。',
-      reason: combo.includes('4')
-        ? '4 層是 245 連打的生死分水嶺：若 4 層沒順利解鎖 4 結局，5 層就得被迫燒掉大量構想強行補救，直接壓縮進店與處理 5 結局的空間。'
-        : '中盤若只避戰不打架，進入 5 層會面臨嚴重的「沒錢、沒藏品、輸出刮痧」窘境。',
-      payoff: '順利開出 6 層並維持經濟正向循環；同時補齊控場、治療與功能位，降低後續多結局 Debuff 疊加的崩盤率。',
-      evidence: midAct ? `本局實錄抓位（3–4 層）：${midAct}` : '',
-    });
-
-    // Phase 3: Floor 5+
     const lateAct = fmtActs([5, 6, 7, 8, 9]);
-    let lateRoute = '5 層決戰前務必串聯商店清空源石錠，將經濟全部轉化為增傷／生存藏品與最後的關鍵抓位。';
-    if (combo.includes('5')) {
-      lateRoute = '在 2–5 層的不期而遇中完成「終曲合聲」並丟棄絕望以開啟 7 層 5 結局（阿米婭）；5 層先過 2 結局雙王、進 6 層前清空商店應對奎隆，最後留強效靈感與決戰技收官 7 層阿米婭。';
-    } else if (combo === '24') {
-      lateRoute = '5 層打完 2 結局雙王後，進 6 層前優先走商店拉滿防禦與爆發藏品，依奎隆機制切換站位與投擲手／高爆發輸出軸。';
+    const fightHint = fights.length ? `本局紀錄戰鬥：${fights.slice(0, 5).map(f => f.stage).join('、')}` : '';
+
+    if (combo === '24') {
+      phases.push({
+        stage: '1–2 層｜開局蓄力與鎖定 2 結局',
+        routeChoice: '1 層優先吃 1–2 場緊急作戰搶希望與源石錠；2 層必進「命運所指」鎖定 5 層 2 結局雙王，視發券情況縱向拐彎補商店／事件。',
+        reason: isDeathFeud
+          ? '死仇路線不依賴固定藏品保底，前兩層必須「超前發育」以戰養戰，避免 3 層斷券。'
+          : '24 連打不需額外追 5 結局合聲，前期可將全部希望集中砸給核心輸出精二與基礎防線。',
+        payoff: '確保進 3 層前主力已成型且血量健康，構想可完整留給 4 層解鎖奎隆與中盤串商店。',
+        evidence: earlyAct ? `本局實錄抓位（0–2 層）：${earlyAct}` : '',
+      });
+      phases.push({
+        stage: '3–4 層｜中盤發育與解鎖 4 結局（奎隆）',
+        routeChoice: '3 層維持緊急作戰＋商店交替節奏；4 層務必利用預留構想找到「失與得」並進「狹路相逢（打船）」開啟 6 層奎隆。',
+        reason: '不走 5 結局省下大量不期而遇與負荷壓力，可把構想集中用來串聯商店與刷高收益緊急戰滾上限。',
+        payoff: '順利開出 6 層並維持經濟正循環，避免 5 層才被迫燒光構想補救前置。',
+        evidence: midAct ? `本局實錄抓位（3–4 層）：${midAct}` : '',
+      });
+      phases.push({
+        stage: '5–6 層｜雙王與奎隆兩段式收官',
+        routeChoice: '5 層打完 2 結局雙王後，進 6 層前優先走商店清倉源石錠，拉滿防禦／爆發藏品並切換投擲手或持續壓制陣容應對奎隆。',
+        reason: '雙結局連戰壓力集中在「地面坦度＋高台持續輸出」切換，此時把錢全部兌換為即戰力收益最高。',
+        payoff: '穩健通關 2、4 結局雙王，減少因省錢或負荷失控導致的意外翻車。',
+        evidence: lateAct ? `本局實錄抓位（5 層後）：${lateAct}` : fightHint,
+      });
+    } else if (combo === '235') {
+      phases.push({
+        stage: '1–2 層｜開局蓄力與雙結局前置啟動',
+        routeChoice: '前兩層以穩定精二核心為先，2 層鎖定「命運所指」2 結局雙王，同時留意不期而遇與 3 結局線索的出現時機。',
+        reason: '235 連打同時背負多層路線條件與負荷壓力，開局絕不能為了硬吃高危戰鬥而提前崩血。',
+        payoff: '保住血量與希望餘量，為中盤切換 3 結局與 5 結局前置預留操作空間。',
+        evidence: earlyAct ? `本局實錄抓位（0–2 層）：${earlyAct}` : '',
+      });
+      phases.push({
+        stage: '3–4 層｜兼顧 3 結局前置與不期合聲',
+        routeChoice: '3–4 層刻意保留構想與縱向開路能力，在「緊急作戰補發育」與「不期而遇找 3／5 結局前置」間動態平衡，並主動控管思維負荷。',
+        reason: '235 的最大痛點是負面詞條與負荷疊加，若中盤沒控制好負荷或漏觸發前置，後期將無力同時應對三王。',
+        payoff: '讓血線與負荷健康推進至 5 層，並提前解鎖後續深層結局。',
+        evidence: midAct ? `本局實錄抓位（3–4 層）：${midAct}` : '',
+      });
+      phases.push({
+        stage: '5–7 層｜多結局壓軸連戰與收網',
+        routeChoice: '於 2–5 層完成「終曲合聲」丟棄絕望開啟 7 層阿米婭；進入各結局前透過商店清空源石錠並合理保留靈感與快活對策位。',
+        reason: '終局連戰對高台輸出環境與控場銜接要求極高，必須以最大藏品厚度與對策幹員換取穩定通關。',
+        payoff: '在負荷與血量可控的前提下逐一收官 2、3、5 結局。',
+        evidence: lateAct ? `本局實錄抓位（5 層後）：${lateAct}` : fightHint,
+      });
+    } else if (combo === '135') {
+      phases.push({
+        stage: '1–2 層｜基礎線穩健開局與核心精二',
+        routeChoice: '1 結局線對 2 層前置限制較少，前兩層專注穩吃緊急作戰與精二核心輸出，把構想優先存起來。',
+        reason: '前期壓力相對 245／235 輕微，最賺的做法是以最低損耗快速完成核心成型與經濟起步。',
+        payoff: '擁有更健康的希望與血量進入中盤，從容應對後續 3、5 結局條件。',
+        evidence: earlyAct ? `本局實錄抓位（0–2 層）：${earlyAct}` : '',
+      });
+      phases.push({
+        stage: '3–4 層｜補齊 3 結局條件與高價值節點',
+        routeChoice: '路線重點放在串聯商店與不期而遇，積極找齊 3 結局與 5 結局（合聲）相關節點，同時視戰力穿插緊急戰補券。',
+        reason: '此時陣容已具雛形，避免因只顧避戰而錯過藏品與招募券循環。',
+        payoff: '同步拉高陣容厚度並穩定開啟深層結局線。',
+        evidence: midAct ? `本局實錄抓位（3–4 層）：${midAct}` : '',
+      });
+      phases.push({
+        stage: '5–7 層｜深層結局連打與資源兌現',
+        routeChoice: '進 5 層前確保絕望處理與商店清倉完成，將靈感與強勢決戰技留給後續 Boss 關鍵階段。',
+        reason: '把前期省下的構想與後期商店經濟全數轉化為生存與爆發容錯。',
+        payoff: '順暢完成 1、3、5 結局連打收官。',
+        evidence: lateAct ? `本局實錄抓位（5 層後）：${lateAct}` : fightHint,
+      });
+    } else if (combo === '245') {
+      phases.push({
+        stage: '1–2 層｜開局蓄力與鎖定 2 結局',
+        routeChoice: '1 層優先吃 1–2 場緊急作戰攢希望與源石錠；2 層必走「命運所指」鎖定 5 層 2 結局雙王，並視開局發券決定是否縱向拐彎補商店／事件。',
+        reason: isDeathFeud
+          ? '死仇路線不依賴固定國王套，必須在前兩層「超前發育」搶出希望與券循環，否則 3 層開始會被數值碾壓。'
+          : '前期希望最緊缺，必須盡快把核心輸出精二並建立低星過渡防線（如回費、阻擋、奶盾），才能撐起後續連打節奏。',
+        payoff: '確保進 3 層前核心已精二且血量健康，並提前把構想捏在手裡留給 4–5 層的硬性開路。',
+        evidence: earlyAct ? `本局實錄抓位（0–2 層）：${earlyAct}` : '',
+      });
+      phases.push({
+        stage: '3–4 層｜中盤發育與解鎖 4 結局（奎隆）',
+        routeChoice: '3 層持續穿插緊急作戰維持經濟與招募券，4 層務必利用預留的構想／刷新尋找「失與得」並進「狹路相逢（打船）」以開啟 6 層 4 結局。',
+        reason: '4 層是 245 連打的生死分水嶺：若 4 層沒順利解鎖 4 結局，5 層就得被迫燒掉大量構想強行補救，直接壓縮進店與處理 5 結局的空間。',
+        payoff: '順利開出 6 層並維持經濟正向循環；同時補齊控場、治療與功能位，降低後續多結局 Debuff 疊加的崩盤率。',
+        evidence: midAct ? `本局實錄抓位（3–4 層）：${midAct}` : '',
+      });
+      phases.push({
+        stage: '5–7 層｜觸發 5 結局與三王連打收網',
+        routeChoice: '在 2–5 層的不期而遇中完成「終曲合聲」並丟棄絕望以開啟 7 層 5 結局（阿米婭）；5 層先過 2 結局雙王、進 6 層前清空商店應對奎隆，最後留強效靈感與決戰技收官 7 層阿米婭。',
+        reason: '連打多場 Boss 時，各結局負面效果與消耗會互相疊加；此時路線目標不再是省錢，而是「把每一份源石錠、構想與靈感都兌現成即戰力」。',
+        payoff: '讓隊伍在 2 結局（地面＋爆發）、4 結局（持續壓制＋生存）與 5 結局（高台環境＋斬殺）之間保有足夠換陣空間與容錯。',
+        evidence: lateAct ? `本局實錄抓位（5 層後）：${lateAct}` : fightHint,
+      });
+    } else {
+      // Single-ending / tournament / untagged combo runs
+      phases.push({
+        stage: isTournament ? '1–2 層｜搶分開局與高效率精二' : '1–2 層｜單結局穩健開局與核心精二',
+        routeChoice: isTournament || isAllEmerg
+          ? '前兩層主動規劃緊急作戰最大化希望、分值與源石錠收益，僅在血量或陣容明顯無法接敵時才拐彎避險。'
+          : '前兩層優先把核心輸出精二並建立回費／阻擋／治療基礎，善用免費刷新把低收益格轉成緊急或商店。',
+        reason: isNoEncounter
+          ? '本局含無相遇等限制條件，少了事件保底更需要靠穩定戰鬥循環取得希望與藏品。'
+          : '單結局／衝分路線沒有多結局前置鎖死路線，可以把開局資源與路線彈性全部用來拉高當層收益。',
+        payoff: '以最短時間建立能橫掃道中的主力陣容，保留構想與血量應對中盤變數。',
+        evidence: earlyAct ? `本局實錄抓位（0–2 層）：${earlyAct}` : '',
+      });
+      phases.push({
+        stage: '3–4 層｜中盤發育與節點收益最大化',
+        routeChoice: isTournament
+          ? '透過縱向開路盡可能串聯高分緊急戰、商店與關鍵事件，將每一點構想都換成最高期望值的分值與藏品。'
+          : '依發券狀態交替走「緊急作戰＋商店」，針對目標 Boss 的弱點補齊控場、法傷／物傷主 C 與快活對策位。',
+        reason: '中盤若連續錯過戰鬥與商店，進入 5 層會面臨輸出不足或無錢買關鍵藏品的窘境。',
+        payoff: '穩定滾大藏品數量與陣容厚度，大幅降低高難關卡的操作容錯壓力。',
+        evidence: midAct ? `本局實錄抓位（3–4 層）：${midAct}` : '',
+      });
+      phases.push({
+        stage: '5 層以後｜進店清倉與終局壓軸收官',
+        routeChoice: '進入最終 Boss 前務必清空源石錠採購增傷／生存藏品，並視剩餘負荷與靈感做最後戰力強化。',
+        reason: '資源留到結算沒有任何收益，把所有經濟、構想與靈感一次轉化為即戰力是最穩的通關策略。',
+        payoff: '確保面對最終關卡或賽事壓軸戰時，傷害、生存與再部署節奏皆達巔峰。',
+        evidence: lateAct ? `本局實錄抓位（5 層後）：${lateAct}` : fightHint,
+      });
     }
-    phases.push({
-      stage: combo.includes('5') ? '5–7 層｜觸發 5 結局與三王連打收網' : '5–6 層｜進店清倉與終局連戰',
-      routeChoice: lateRoute,
-      reason: '連打多場 Boss 時，各結局負面效果與消耗會互相疊加；此時路線目標不再是省錢，而是「把每一份源石錠、構想與靈感都兌現成即戰力」。',
-      payoff: '讓隊伍在 2 結局（地面＋爆發）、4 結局（持續壓制＋生存）與 5 結局（高台環境＋斬殺）之間保有足夠換陣空間與容錯。',
-      evidence: lateAct
-        ? `本局實錄抓位（5 層後）：${lateAct}`
-        : (fights.length ? `本局紀錄戰鬥：${fights.slice(0, 5).map(f => f.stage).join('、')}` : ''),
-    });
 
     return {
       tags,
       bandInfo,
       phases,
+    };
+  }
+
+  /**
+   * Synthesize a complete tactical review for ANY video entry (all 1,215 videos),
+   * grounded in stage enemies, difficulty, operator professions/branches/skills,
+   * and (optionally) the user's current lineup matchResult.
+   */
+  function synthesizeVideoReview(video, videoStage, operators, matchResult) {
+    const team = (video && video.team) || [];
+    const ops = operators || {};
+
+    const buckets = {
+      opener: [],   // 回費／開局先手
+      dps: [],      // 核心輸出／主C
+      tank: [],     // 地面阻擋／扛線
+      control: [],  // 控場／減速／功能
+      heal: [],     // 治療／續航保人
+    };
+
+    const fmtMember = m => {
+      const extra = [m.skill ? `S${m.skill}` : '', m.module || ''].filter(Boolean).join(' ');
+      return extra ? `${m.name}（${extra}）` : m.name;
+    };
+
+    for (const m of team) {
+      const op = ops[m.name] || {};
+      const job = op.job || '';
+      const branch = op.branch || '';
+      const tags = op.tags || [];
+      const label = fmtMember(m);
+
+      if (job === '先锋' || tags.includes('费用回复')) {
+        buckets.opener.push(label);
+      } else if (job === '医疗' || tags.includes('治疗')) {
+        buckets.heal.push(label);
+      } else if (job === '重装') {
+        buckets.tank.push(label);
+      } else if (job === '狙击' || job === '术师' || branch === 'bombarder' || branch === 'ritualist' || branch === 'summoner') {
+        buckets.dps.push(label);
+      } else if (job === '近卫') {
+        if (branch === 'musha' || branch === 'lord' || branch === 'librator' || branch === 'sword' || branch === 'artsfghter') {
+          buckets.dps.push(label);
+        } else {
+          buckets.tank.push(label);
+        }
+      } else if (job === '辅助' || job === '特种' || tags.includes('控场') || tags.includes('减速') || tags.includes('快速复活')) {
+        buckets.control.push(label);
+      } else {
+        buckets.dps.push(label);
+      }
+    }
+
+    const roles = [];
+    if (buckets.opener.length) roles.push({ role: '回費／先手', ops: buckets.opener.join('、') });
+    if (buckets.dps.length) roles.push({ role: '核心輸出', ops: buckets.dps.join('、') });
+    if (buckets.tank.length) roles.push({ role: '地面阻擋', ops: buckets.tank.join('、') });
+    if (buckets.control.length) roles.push({ role: '控場／功能', ops: buckets.control.join('、') });
+    if (buckets.heal.length) roles.push({ role: '治療／續航', ops: buckets.heal.join('、') });
+
+    const stageKind = (video && video.stageKind) || '普通';
+    const isBoss = /首领|首領/.test(stageKind);
+    const isEmerg = /紧急|緊急/.test(stageKind);
+    const diffTxt = video && video.difficulty ? `N${video.difficulty}` : '';
+    const enemyNames = (videoStage && videoStage.enemies ? videoStage.enemies.slice(0, 6).map(e => e.name) : []);
+    const threatParts = [
+      `${(video && video.themeLabel) || ''}「${(video && video.stageName) || '未標註關卡'}」`,
+      `${stageKind.replace('紧急', '緊急').replace('首领', '首領')}${diffTxt ? ' ' + diffTxt : ''}`,
+    ].filter(Boolean);
+    const threatSummary = enemyNames.length
+      ? `${threatParts.join(' · ')}，主要敵人包含：${enemyNames.join('、')}。`
+      : `${threatParts.join(' · ')}，建議依關卡波次與陣容費用曲線靈活調整站位。`;
+
+    // 3-stage tactical battle flow
+    const openerNames = buckets.opener.length ? buckets.opener.slice(0, 3).join('、') : (team[0] ? fmtMember(team[0]) : '低費先手幹員');
+    const dpsNames = buckets.dps.length ? buckets.dps.slice(0, 4).join('、') : (team.slice(0, 2).map(fmtMember).join('、') || '主力輸出');
+    const ctrlNames = buckets.control.slice(0, 3).join('、');
+    const healNames = buckets.heal.slice(0, 2).join('、');
+    const tankNames = buckets.tank.slice(0, 2).join('、');
+
+    let subNote = '';
+    if (matchResult) {
+      const bm = matchResult.branchMatches || [];
+      const miss = matchResult.missingFromUser || [];
+      if (bm.length > 0) {
+        subNote += `可參考你的同分支替代：${bm.slice(0, 3).map(b => `${b.userOp}→替${b.videoOp}`).join('、')}。`;
+      }
+      if (miss.length > 0 && (matchResult.exactMatches || []).length > 0) {
+        subNote += `若缺少 ${miss.slice(0, 3).join('、')}，可用同定位幹員或臨時快活補位。`;
+      }
+    }
+
+    const flow = [
+      {
+        stage: '1. 開局鋪費與站位',
+        action: `優先落下 ${openerNames} 搶佔關鍵回費／先手格，確認第一波小怪路線與阻擋安全線。`,
+        reason: isBoss || isEmerg
+          ? '高壓關卡／首領戰前 30 秒費用最吃緊，早一點站穩先手位才能避免核心晚下導致防線崩潰。'
+          : '先穩住開局費用循環，才能依序銜接後續主力輸出與治療。',
+      },
+      {
+        stage: '2. 中段主軸與控場銜接',
+        action: `展開 ${dpsNames}${tankNames ? `，搭配 ${tankNames} 穩住地面接敵` : ''}${ctrlNames ? `，並以 ${ctrlNames} 處理精英怪與控場銜接` : ''}${healNames ? `，由 ${healNames} 保住血線` : ''}。`,
+        reason: enemyNames.length
+          ? `針對 ${enemyNames.slice(0, 3).join('、')} 等威脅點，把爆發與控場錯開軸期覆蓋高壓波次，避免所有技能同時進入冷卻。`
+          : '將輸出軸與控場／治療錯開使用，能以最低戰損吃下中段密集波次。',
+      },
+      {
+        stage: '3. 尾波收官與替換建議',
+        action: `預留再部署費用與至少 1 個機動部署位，在尾波或轉階段時靈活補控／切殺漏網敵人。${subNote ? ' ' + subNote : ''}`,
+        reason: isBoss
+          ? '首領戰後段常伴隨轉階段與高壓雜兵，保留技能與再部署餘裕比無腦疊輸出更穩。'
+          : '多數翻車點集中在最後 20% 敵群或漏怪，保留機動位可大幅提升容錯率。',
+      },
+    ];
+
+    const summaryParts = [];
+    if (roles.length) summaryParts.push(`陣容分工：${roles.map(r => `${r.role}（${r.ops.split('、').slice(0, 2).join('、')}）`).join(' → ')}`);
+    if (enemyNames.length) summaryParts.push(`重點敵人：${enemyNames.slice(0, 3).join('、')}`);
+    const summaryLine = summaryParts.length
+      ? `${summaryParts.join(' ｜ ')}。點開詳情查看完整三段式實戰覆盤與替換建議。`
+      : '點開詳情查看本片陣容分工、三段式打法覆盤與同分支替換建議。';
+
+    return {
+      threatSummary,
+      roles,
+      flow,
+      summaryLine,
     };
   }
 
@@ -332,5 +548,6 @@
     formatNoteHtml,
     explainDecision,
     synthesizeRunAnalysis,
+    synthesizeVideoReview,
   };
 })();

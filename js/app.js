@@ -122,6 +122,8 @@
     drawerTakeaway: document.getElementById('drawerTakeaway'),
     drawerLimitSec: document.getElementById('drawerLimitSec'),
     drawerLimit: document.getElementById('drawerLimit'),
+    drawerReviewSec: document.getElementById('drawerReviewSec'),
+    drawerReviewContent: document.getElementById('drawerReviewContent'),
     drawerCrewCompare: document.getElementById('drawerCrewCompare'),
     drawerTimelineSec: document.getElementById('drawerTimelineSec'),
     drawerTimeline: document.getElementById('drawerTimeline'),
@@ -442,7 +444,11 @@
 
         ${reasonsHtml ? `<div class="vc-reasons">${reasonsHtml}</div>` : ''}
         <div class="vc-team">${teamHtml}</div>
-        ${v.takeaway ? `<div class="vc-takeaway">${window.MacroAnalyzer ? window.MacroAnalyzer.formatNoteHtml(v.takeaway, v.bv, v.part) : esc(v.takeaway)}</div>` : ''}
+        ${v.takeaway
+          ? `<div class="vc-takeaway">${window.MacroAnalyzer ? window.MacroAnalyzer.formatNoteHtml(v.takeaway, v.bv, v.part) : esc(v.takeaway)}</div>`
+          : (window.MacroAnalyzer
+              ? `<div class="vc-takeaway"><span class="tag tag-synth" style="margin-right:6px;">AI 覆盤解析</span>${esc(window.MacroAnalyzer.synthesizeVideoReview(v, r.videoStage, DATA.operators, r).summaryLine)}</div>`
+              : '')}
 
         <div class="vc-actions">
           <button class="btn-primary" type="button" data-open-drawer="${esc(v.uid)}">查看打法詳情與時間軸</button>
@@ -541,6 +547,37 @@
       el.drawerLimit.textContent = v.limit;
     } else {
       el.drawerLimitSec.classList.add('hidden');
+    }
+
+    // Structured tactical review (ALWAYS rendered for all 1,215 videos)
+    const MA = window.MacroAnalyzer;
+    if (MA && el.drawerReviewSec && el.drawerReviewContent) {
+      const review = MA.synthesizeVideoReview(v, r.videoStage, DATA.operators, r);
+      const hasRawPoints = v.points && v.points.length > 0;
+      const rolesHtml = review.roles
+        .map(rl => `<div class="phase-row"><strong>${esc(rl.role)}</strong><span>${esc(rl.ops)}</span></div>`)
+        .join('');
+      const flowHtml = review.flow
+        .map(step => `
+          <div class="phase-card">
+            <div class="phase-title">${esc(step.stage)}</div>
+            <div class="phase-row"><strong>執行方式</strong><span>${esc(step.action)}</span></div>
+            <div class="phase-row"><strong>背後理由</strong><span>${esc(step.reason)}</span></div>
+          </div>
+        `)
+        .join('');
+      el.drawerReviewSec.classList.remove('hidden');
+      el.drawerReviewContent.innerHTML = `
+        <div class="analysis-meta">
+          <span class="tag tag-synth">社群理解 × 本片陣容與關卡推演</span>
+          <span class="analysis-note">${hasRawPoints ? '可搭配下方原始時間軸對照觀看。' : '原片未附逐幀時間軸筆記，以下為依關卡敵人與幹員定位產出的完整覆盤解析。'}</span>
+        </div>
+        <div class="run-sum-box" style="margin-bottom:10px;">
+          <strong>關卡威脅</strong>${esc(review.threatSummary)}
+        </div>
+        ${rolesHtml ? `<div class="analysis-band-box">${rolesHtml}</div>` : ''}
+        <div class="phase-list">${flowHtml}</div>
+      `;
     }
 
     // Crew Comparison
