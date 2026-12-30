@@ -148,7 +148,9 @@
     const q = state.query.trim();
 
     const filtered = runs.filter(r => {
-      if (state.combo === 'other') {
+      if (state.combo === 'mimic_no_encounter') {
+        if (r.archetype !== 'mimic_no_encounter') return false;
+      } else if (state.combo === 'other') {
         if (['245', '24', '235', '135'].includes(r.combo)) return false;
       } else if (state.combo !== 'all' && r.combo !== state.combo) {
         return false;
@@ -237,6 +239,7 @@
               ${r.combo ? `<span class="tag tag-combo">${esc(r.combo)} 連打</span>` : ''}
               ${r.difficulty ? `<span class="tag tag-diff">N${r.difficulty}</span>` : ''}
               ${r.band ? `<span class="tag tag-band">${esc(r.band)}</span>` : ''}
+              ${r.archetype === 'mimic_no_encounter' ? `<span class="tag tag-mimic">擬態無相遇</span>` : ''}
               ${r.source === 'bilibili' ? `<span class="tag tag-bili-ext">B站擴充</span>` : ''}
               ${!hasDec ? `<span class="tag tag-synth">AI × 社群路線推演</span>` : ''}
             </div>
@@ -363,6 +366,7 @@
       ${r.combo ? `<span class="tag tag-combo">${esc(r.combo)} 連打</span>` : ''}
       ${r.difficulty ? `<span class="tag tag-diff">N${r.difficulty}</span>` : ''}
       ${r.band ? `<span class="tag tag-band">${esc(r.band)}</span>` : ''}
+      ${r.archetype === 'mimic_no_encounter' ? `<span class="tag tag-mimic">擬態無相遇</span>` : ''}
     `;
     el.runDrawerTitle.textContent = r.title;
     el.runDrawerMeta.textContent = [

@@ -1593,3 +1593,15 @@ a.inline-ts:hover {
   border: 1px solid rgba(251, 114, 153, 0.45);
   color: #fda4af;
 }
+
+/* Mimic Scholar No-Encounter Archetype Filter & Badge */
+.combo-mimic {
+  border-color: rgba(56, 189, 248, 0.5);
+  color: #7dd3fc;
+}
+.tag-mimic {
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.18), rgba(139, 92, 246, 0.22));
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  color: #bae6fd;
+  font-weight: 700;
+}

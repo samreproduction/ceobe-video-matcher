@@ -397,10 +397,17 @@ for (const op of Object.values(operators)) {
 // 4. Build Route & Macro Learning Dataset
 function parseEndingCombo(title) {
   const t = String(title || '');
-  const m = t.match(/([1-5]{2,4})\s*结局/);
+  const m = t.match(/([1-5]{2,4})\s*(?:结局|连打)/);
   if (m) return m[1];
-  const m2 = t.match(/([1-5])\s*[+＋]\s*([1-5])(?:\s*[+＋]\s*([1-5]))?(?:\s*[+＋]\s*([1-5]))?\s*结局/);
+  const m2 = t.match(/([1-5])\s*[+＋]\s*([1-5])(?:\s*[+＋]\s*([1-5]))?(?:\s*[+＋]\s*([1-5]))?\s*(?:结局|连打)/);
   if (m2) return [m2[1], m2[2], m2[3], m2[4]].filter(Boolean).join('');
+  return '';
+}
+
+function detectArchetype(band, title, context) {
+  const hayBandTitle = `${band || ''} ${title || ''}`;
+  const hayAll = `${title || ''} ${context || ''}`;
+  if (/拟态/.test(hayBandTitle) && /无相遇/.test(hayAll)) return 'mimic_no_encounter';
   return '';
 }
 
@@ -509,6 +516,7 @@ for (const v of (sarkazReplays.videos || [])) {
     player: v.player || '',
     date: v.date || '',
     band: v.band || '',
+    archetype: detectArchetype(v.band, v.title, v.context),
     difficulty: v.difficulty ?? null,
     combo, // e.g. '245', '24', '235', '135', ''
     context: v.context || '',
@@ -545,8 +553,9 @@ if (fs.existsSync(extraRunsPath)) {
       player: r.player || '',
       date: r.date || '',
       band: r.band || '',
+      archetype: r.archetype || detectArchetype(r.band, r.title, r.context),
       difficulty: r.difficulty ?? null,
-      combo: r.combo || '',
+      combo: r.combo || parseEndingCombo(r.title),
       context: r.context || '',
       pathSummary: '',
       draftSummary: '',

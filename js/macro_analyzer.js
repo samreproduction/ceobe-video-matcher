@@ -285,12 +285,21 @@
     const isTournament = /仙术杯|猫火杯|初赛|决赛|海选/.test(title);
     const isNoEncounter = /无相遇/.test(title);
     const isLowEncounter = /没不期|四不期/.test(title);
+    const isMimicNoEncounter =
+      run.archetype === 'mimic_no_encounter' ||
+      (/拟态/.test(band + ' ' + title) && /无相遇/.test(title + ' ' + (run.context || '')));
 
-    const bandInfo = BAND_GUIDE[band] || {
-      style: '依當前發券與掉落靈活調整發育節奏，兼顧道中作戰與結局前置。',
-      routeTip: '前兩層穩住核心精二，3–5 層預留構想與血量完成多結局觸發節點。',
-      payoff: '確保進終局前隊伍輸出、生存與對策位皆到位。',
-    };
+    const bandInfo = isMimicNoEncounter
+      ? {
+          style: '「相遇」事件直接選擇離開（不拿塗鴉／死仇／美願流派藏品），規避流派負面權重與死仇高壓道中，改以擬態學者分隊的「高稀有去偽存真解讀加成」建立平滑且極高上限的滾雪球曲線。',
+          routeTip: '前兩層穩健精二核心並在遇到「相遇」時果斷離開；3–4 層補齊防線潤滑位（如遙／錫人／常規奶與阻擋）防三四層緊急混沌融化前排，同時常態預留 5–6 個構想確保 4 層完成上供／拿公主與狹路相逢打船；多進去偽存真把擬態稀有藏品紅利吃滿。',
+          payoff: '道中生存壓力低於死仇、節點自由度高於美願，成型後靠高稀有泛用藏品（全屬性／減費／生存／爆發）與紮實陣容厚度平推多結局連打。',
+        }
+      : (BAND_GUIDE[band] || {
+          style: '依當前發券與掉落靈活調整發育節奏，兼顧道中作戰與結局前置。',
+          routeTip: '前兩層穩住核心精二，3–5 層預留構想與血量完成多結局觸發節點。',
+          payoff: '確保進終局前隊伍輸出、生存與對策位皆到位。',
+        });
 
     // Group actual actions by floor bucket
     const byFloor = {};
@@ -311,10 +320,11 @@
 
     // Tags describing this run's strategic archetype
     const tags = [];
+    if (isMimicNoEncounter) tags.push('擬態學者 × 無相遇流派');
     if (combo) tags.push(`${combo} 結局連打`);
     else tags.push(isTournament ? '賽事高分／競速局' : '單結局／綜合路線局');
     if (isTournament && combo) tags.push('賽事高分／競速局');
-    if (isNoEncounter) tags.push('無相遇節點限制');
+    if (isNoEncounter && !isMimicNoEncounter) tags.push('無相遇節點限制');
     if (isLowEncounter) tags.push('低不期／逆風止損局');
     if (isDeathFeud) tags.push('死仇打架流（以戰養戰）');
     if (isAllEmerg) tags.push('高壓全程緊急');
@@ -327,8 +337,35 @@
     const midAct = fmtActs([3, 4]);
     const lateAct = fmtActs([5, 6, 7, 8, 9]);
     const fightHint = fights.length ? `本局紀錄戰鬥：${fights.slice(0, 5).map(f => f.stage).join('、')}` : '';
+    const opHint = (run.operators && run.operators.length)
+      ? `本局關鍵幹員：${run.operators.slice(0, 6).join('、')}${run.operators.length > 6 ? ' 等' : ''}`
+      : '';
 
-    if (combo === '24') {
+    if (isMimicNoEncounter) {
+      phases.push({
+        stage: '1–2 層｜跳過相遇穩健發育與鎖 2 結局',
+        routeChoice: `1 層依發券吃能穩過的戰鬥累積源石錠與希望，快速精二核心大 C；遇「相遇」事件直接選擇離開（不綁塗鴉／死仇／美願）${combo.includes('2') ? '，2 層必進「命運所指」鎖定 5 層 2 結局雙王' : ''}。`,
+        reason: '無相遇流派沒有美願國王套保底，也不背死仇強制高壓道中負面權重；前期目標是以最低損耗度過開局，同時讓層尾去偽存真開始發揮擬態學者的高稀有藏品紅利。',
+        payoff: '保留更高血量容錯與完全自由的節點選擇權，讓中盤不會因流派負面效果被迫走進致命鬼圖。',
+        evidence: earlyAct ? `本局實錄抓位（0–2 層）：${earlyAct}` : opHint,
+      });
+      phases.push({
+        stage: '3–4 層｜防線潤滑抓位＋留 5–6 構想解鎖 4 結局',
+        routeChoice: `3 層重點補齊防線潤滑與對策位（如遙／錫人／常規奶與優質地面阻擋），視戰力穿插緊急戰滾希望；4 層常態預留 5–6 個構想，利用縱向開路與刷新確保完成上供／拿公主並進「狹路相逢（打船）」${combo.includes('4') ? '開啟 6 層奎隆' : ''}。`,
+        reason: '三四層道中鬼圖（如緊急混沌、爭議頻發）極易融化前排；無相遇缺乏特定流派加成，必須靠紮實陣容厚度與擬態去偽存真刷出的高稀有泛用藏品穩住中盤。',
+        payoff: '安全度過整局最大暴斃期並順利解鎖後續結局，同時保持構想餘裕應對 5 層商店與不期而遇。',
+        evidence: midAct ? `本局實錄抓位（3–4 層）：${midAct}` : '',
+      });
+      phases.push({
+        stage: combo.includes('5') ? '5–7 層｜擬態藏品爆發與三王連打收官' : '5 層以後｜擬態藏品成型與終局連戰',
+        routeChoice: combo.includes('5')
+          ? '於 2–5 層不期而遇完成「終曲合聲」丟棄絕望開啟 7 層阿米婭；進 5／6／7 層連戰前在商店清空源石錠並利用去偽存真消化溢出遺願與靈感。'
+          : '進決戰前透過商店清空源石錠，並在去偽存真將多餘思緒轉為高稀有藏品與護盾，以最佳狀態迎接 Boss 戰。',
+        reason: '擬態學者在解讀思緒時藏品品質遠高於一般分隊，進入大後期後只要前中期資源循環健康，藏品面板會反超大多數常規流派。',
+        payoff: '用極高的全屬性／減費／生存藏品厚度平推 2 結局雙王、4 結局奎隆與 5 結局阿米婭，容錯與穩定度兼具。',
+        evidence: lateAct ? `本局實錄抓位（5 層後）：${lateAct}` : fightHint,
+      });
+    } else if (combo === '24') {
       phases.push({
         stage: '1–2 層｜開局蓄力與鎖定 2 結局',
         routeChoice: '1 層優先吃 1–2 場緊急作戰搶希望與源石錠；2 層必進「命運所指」鎖定 5 層 2 結局雙王，視發券情況縱向拐彎補商店／事件。',
@@ -617,6 +654,9 @@
     const isBlue = band.includes('蓝图');
     const isCoin = band.includes('点刺');
     const isMultiEnd = ['245', '24', '235', '135'].includes(combo);
+    const isMimicNoEncounter =
+      (run && run.archetype === 'mimic_no_encounter') ||
+      (/拟态/.test(band + ' ' + title) && /无相遇/.test(title + ' ' + ((run && run.context) || '')));
 
     const observedSteps = [];
     for (const d of ((run && run.decisions) || [])) {
@@ -633,7 +673,34 @@
       }
     }
 
-    const choices = [
+    const choices = isMimicNoEncounter
+      ? [
+          {
+            combo: '遺願 ＋ 遺願 → 擬態核心引擎（高稀有藏品池）',
+            choice: '擬態無相遇局的層尾「去偽存真」首要優先走雙遺願合成，充分利用擬態學者提高稀有藏品產出的特性，穩定抽出全屬性／減費／增傷／生存頂級藏品。',
+            why: '因為選擇「無相遇」放棄了美願國王套保底，擬態去偽存真的高稀有藏品池就是這套流派取代國王套的核心戰力引擎。',
+            payoff: '成型後藏品品質足以彌補甚至反超無流派差距，讓隊伍在 245 連打三王戰擁有極高數值下限。',
+          },
+          {
+            combo: '構想嚴格留存（進 4–5 層保底 5–6 構想）',
+            choice: '絕不隨意把「構想＋構想」拿去對合希望，平時節省刷新次數，確保進入 4–5 層前手握 5–6 個構想用於尋找失與得、狹路相逢打船與縱向拐彎串商店。',
+            why: '無相遇沒有流派專屬節點權重加成，能否踩到關鍵結局前置與高收益商店完全取決於手上的構想餘量。',
+            payoff: '把關鍵層數的路線主導權牢牢抓在自己手裡，大幅降低漏開 4／5 結局或被迫進死胡同的風險。',
+          },
+          {
+            combo: '靈感靈活切換（道中鬼圖保血 vs 雙靈感轉護盾）',
+            choice: '三四層遇緊急混沌／爭議頻發等前排易融化的鬼圖時，果斷開啟強效戰鬥靈感保血通關；進入 5–7 層連戰前若靈感溢出，則合雙靈感轉護盾提高連打容錯。',
+            why: '無相遇道中少了死仇爆發或美願護航，合理分配靈感比硬省導致翻車更有價值。',
+            payoff: '平滑渡過三四層高危期，並以健康血量＋額外護盾進入終局連續 Boss 戰。',
+          },
+          {
+            combo: '負荷控管（150% 阻滯）與行商變現',
+            choice: '在層尾去偽存真優先合成高星／佔負荷大的低價值遺願，接近 150% 阻滯紅線時果斷捨棄廢件；其餘冗餘思緒可帶往「詭意行商」變現成源石錠掃空商店。',
+            why: '擬態流派頻繁獲取思緒與藏品，若只囤不消很容易卡進阻滯狀態拖慢推進與路線刷新。',
+            payoff: '維持思緒流轉健康：高價值合頂級藏品、溢出合護盾或賣錢，最大化每一縷思緒的邊際收益。',
+          },
+        ]
+      : [
       {
         combo: '遺願 ＋ 遺願 → 100% 收藏品',
         choice: isDeathFeud
