@@ -159,10 +159,10 @@
     return `https://player.bilibili.com/player.html?bvid=${encodeURIComponent(bv)}${p}${ts}&autoplay=0&high_quality=1`;
   }
 
-  // Stats
-  el.statVideos.textContent = DATA.meta.totalVideos.toLocaleString();
-  el.statStages.textContent = DATA.meta.totalStages.toLocaleString();
-  el.statOps.textContent = DATA.meta.totalOperators.toLocaleString();
+  // Stats (guarded for minimalist topbar)
+  if (el.statVideos) el.statVideos.textContent = DATA.meta.totalVideos.toLocaleString();
+  if (el.statStages) el.statStages.textContent = DATA.meta.totalStages.toLocaleString();
+  if (el.statOps) el.statOps.textContent = DATA.meta.totalOperators.toLocaleString();
 
   // Pre-sort operators by usage count desc
   const allOperatorsSorted = Object.values(DATA.operators).sort((a, b) => {

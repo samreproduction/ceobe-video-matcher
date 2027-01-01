@@ -747,6 +747,315 @@
     };
   }
 
+  /**
+   * Concise, ending- & style-specific Route Decision Guide for the Hero panel on 路線選擇 tab.
+   */
+  function getEndingRouteGuide(endingKey, styleKey) {
+    const ending = endingKey || '245';
+    const style = styleKey || 'all';
+    const isMimic = style === 'mimic_no_encounter';
+    const isBlue = style === '蓝图测绘分队';
+    const isCoin = style === '点刺成锭分队';
+    const isDeath = style === 'death_feud';
+
+    const styleSuffix = isMimic
+      ? ' × 擬態無相遇'
+      : isBlue
+        ? ' × 藍圖測繪'
+        : isCoin
+          ? ' × 點刺成錠'
+          : isDeath
+            ? ' × 死仇打架'
+            : (style !== 'all' ? ` × ${style}` : '');
+
+    const STYLE_RULE = isMimic
+      ? '「相遇」事件直接選擇離開，不綁死仇/美願；用擬態學者提高層尾去偽存真的高稀有藏品產出取代國王套。'
+      : isBlue
+        ? '善用藍圖免費刷新篩選「緊急（滾希望）／商店（補藏品）／不期（找前置）」，構想留給 4–5 層硬拐彎。'
+        : isCoin
+          ? '前 3 層多走作戰把源石錠滾起來，中後期刻意串聯「詭意行商」一次買空核心藏品抹平數值差。'
+          : isDeath
+            ? '死仇打架流不靠國王套保底，前 3 層必須主動吃緊急戰「超前發育」，以戰養戰維持希望與券循環。'
+            : '開局優先精二核心輸出，每層善用免費刷新優化路線品質，把構想留給關鍵層數的縱向開路。';
+
+    if (ending === '245') {
+      return {
+        title: `245 結局連打${styleSuffix}`,
+        subtitle: '雙王（5 層）→ 奎隆（6 層）→ 阿米婭（7 層）三王連續考驗，關鍵在於「層數前置對齊＋構想留存＋負荷控管」。',
+        rules: [
+          '2 層必進「命運所指」鎖定 5 層 2 結局雙王，切勿遺漏前置。',
+          '4 層前常態預留 5–6 構想，確保找出「失與得」並打船開啟 6 層奎隆。',
+          STYLE_RULE,
+        ],
+        pitfall: '避坑：4 層若沒解鎖奎隆，5 層被迫燒光構想補救；同時緊盯 150% 阻滯紅線，別硬扛阻滯導致無法推進。',
+        phases: [
+          {
+            stage: '1–2 層｜鎖 2 結局',
+            choice: isMimic ? '遇「相遇」直接離開，穩精二核心，2 層進命運所指鎖雙王。' : '吃 1–2 場緊急攢希望精二核心，2 層進命運所指鎖雙王。',
+            reason: '245 前期希望最緊，晚精二核心會直接卡死 3 層節奏。',
+            payoff: '以健康血量與構想餘裕進入中盤，搶先鎖定 5 層主戰場。',
+          },
+          {
+            stage: '3–4 層｜開 4 結局',
+            choice: '補齊潤滑與對策位（遙／錫人／奶與阻擋），4 層留 5–6 構想衝「失與得＋打船」。',
+            reason: '三四層鬼圖最易融化前排，且是解鎖 6 層奎隆的黃金窗口。',
+            payoff: '穩開 6 層並維持經濟正循環，避免 5 層臨時抱佛腳。',
+          },
+          {
+            stage: '5–7 層｜合聲開 5 結局',
+            choice: '2–5 層不期解決「終曲合聲」丟絕望開 7 層；每戰前清倉商店、合護盾與藏品。',
+            reason: '三王 Debuff 會疊加，此時經濟與構想留著無用，必須全數轉為即戰力。',
+            payoff: '最大化陣容厚度與換陣彈性，穩健收官雙王、奎隆與阿米婭。',
+          },
+        ],
+      };
+    }
+
+    if (ending === '24') {
+      return {
+        title: `24 結局連打${styleSuffix}`,
+        subtitle: '雙王（5 層）→ 奎隆（6 層），省下 5 結局合聲與額外負荷壓力，是最利於把構想投資給商店與緊急戰的路線。',
+        rules: [
+          '不需強追 5 結局不期而遇，可大幅降低道中負荷與路線鎖死壓力。',
+          '2 層鎖定雙王後，把多餘構想優先投資給「緊急作戰＋商店」滾上限。',
+          STYLE_RULE,
+        ],
+        pitfall: '避坑：4 層仍須預留足夠構想完成「失與得＋狹路相逢打船」，避免忘記開 6 層。',
+        phases: [
+          {
+            stage: '1–2 層｜鎖 2 結局',
+            choice: '集中希望快速精二核心大 C，2 層進命運所指鎖雙王。',
+            reason: '少追一個結局，前期容錯與資源集中度更高。',
+            payoff: '更早成形道中平推陣容，構想可完整留給中盤。',
+          },
+          {
+            stage: '3–4 層｜開 4 結局',
+            choice: '緊急作戰與商店交替串聯，4 層務必解鎖「失與得＋打船」開 6 層奎隆。',
+            reason: '24 連打成敗全看雙王＋奎隆前藏品厚度是否足夠。',
+            payoff: '以極高經濟與藏品密度進入雙王連戰。',
+          },
+          {
+            stage: '5–6 層｜清倉雙王',
+            choice: '過雙王後進 6 層前清空商店，切換持續壓制／投擲手陣容應對奎隆。',
+            reason: '兩場 Boss 考驗軸期完全不同（地面爆發 vs 持續輸出＋生存）。',
+            payoff: '不需保留 7 層資源，可 100% 梭哈換取最高通關率。',
+          },
+        ],
+      };
+    }
+
+    if (ending === '235') {
+      return {
+        title: `235 結局連打${styleSuffix}`,
+        subtitle: '兼顧 2、3、5 結局多重前置與高負荷壓力，路線重心在於「保血線＋控負荷＋精準拐彎」。',
+        rules: [
+          '前兩層保血優先，2 層鎖定雙王並同步留意 3 結局線索。',
+          '中盤嚴格控管 150% 阻滯紅線，主動減壓避免多結局負面詞條疊加崩盤。',
+          STYLE_RULE,
+        ],
+        pitfall: '避坑：同時背負 2/3/5 前置時最忌貪圖高危戰鬥提前崩血，血線健康比單次獎勵更重要。',
+        phases: [
+          {
+            stage: '1–2 層｜雙線起步',
+            choice: '穩健精二核心並保留血量，2 層鎖 2 結局並觀察 3 結局前置窗口。',
+            reason: '235 路線變數多，開局失血過多會讓中盤毫無容錯。',
+            payoff: '維持足夠希望與血量進入複雜的中盤分叉。',
+          },
+          {
+            stage: '3–4 層｜控負荷找前置',
+            choice: '平衡緊急作戰與不期而遇，優先推進 3 結局與合聲條件並壓低負荷。',
+            reason: '負荷失控疊加負面詞條會直接打亂 5 層以上的部署節奏。',
+            payoff: '健康推進至 5 層並順利解鎖深層結局。',
+          },
+          {
+            stage: '5–7 層｜合聲收網',
+            choice: '確認終曲合聲與絕望處理完畢，商店清空經濟補齊高台環境與控場。',
+            reason: '終局連戰極依賴控場銜接與高台輸出環境。',
+            payoff: '穩定收官 2、3、5 三大結局。',
+          },
+        ],
+      };
+    }
+
+    if (ending === '135') {
+      return {
+        title: `135 結局連打${styleSuffix}`,
+        subtitle: '前期免受 2 結局雙王前置束縛，發育曲線最平滑，重心放在中盤補齊 3、5 結局條件。',
+        rules: [
+          '1–2 層無雙王壓力，專注以最低損耗精二核心並累積構想。',
+          '3–4 層積極串聯不期而遇與商店，穩步湊齊 3、5 結局前置。',
+          STYLE_RULE,
+        ],
+        pitfall: '避坑：別因前期輕鬆而過度避戰，否則進 5 層後藏品與招募券會明顯不足。',
+        phases: [
+          {
+            stage: '1–2 層｜平滑蓄力',
+            choice: '優先吃能穩過的緊急戰累積希望與源石錠，構想存起來不浪費。',
+            reason: '把資源集中砸在最核心的開局體系上性價比最高。',
+            payoff: '帶著最充沛的經濟與構想進入中盤。',
+          },
+          {
+            stage: '3–4 層｜串聯前置',
+            choice: '交替走戰鬥與不期而遇，補齊 3 結局條件與終曲合聲線索。',
+            reason: '確保發育不斷檔同時解鎖深層結局線。',
+            payoff: '陣容厚度與藏品品質同步達標。',
+          },
+          {
+            stage: '5–7 層｜全力兌現',
+            choice: '商店清空源石錠並將強效靈感／護盾留給最終連戰關鍵階段。',
+            reason: '將前期省下的優勢徹底轉化為生存與爆發容錯。',
+            payoff: '高容錯順暢完成 1、3、5 結局連打。',
+          },
+        ],
+      };
+    }
+
+    if (ending === 'other') {
+      return {
+        title: `單結局／衝分綜合路線${styleSuffix}`,
+        subtitle: '無多結局前置鎖死路線，可把全部構想與節點選擇權用來追求當層最大收益與通關穩定度。',
+        rules: [
+          '每層優先挑選期望值最高的「緊急作戰／商店」連線，不須強求特定事件。',
+          '針對預期面對的最終 Boss 弱點，在中盤提早補齊對策位與奶盾。',
+          STYLE_RULE,
+        ],
+        pitfall: '避坑：雖然沒有多結局負面疊加，但高難（N18）下單結局仍忌諱過度省錢或省靈感導致道中翻車。',
+        phases: [
+          {
+            stage: '1–2 層｜搶速成型',
+            choice: '快速精二核心大 C，免費刷新優先轉成緊急（賺希望）或商店。',
+            reason: '路線完全自由，開局效率越高整局雪球越大。',
+            payoff: '迅速建立橫掃道中的主力體系。',
+          },
+          {
+            stage: '3–4 層｜收益最大化',
+            choice: '透過縱向開路盡可能多吃高價值節點，把每點構想換成藏品或分數。',
+            reason: '中盤連續錯過戰鬥與商店會直接拉低終局上限。',
+            payoff: '穩定堆高藏品數量與陣容厚度。',
+          },
+          {
+            stage: '5 層以後｜進店清倉',
+            choice: '決戰前把所有源石錠、構想與靈感全數兌現為即戰力。',
+            reason: '資源留到結算沒有收益，拉滿戰力是最穩策略。',
+            payoff: '以巔峰狀態穩健通關或衝擊高分。',
+          },
+        ],
+      };
+    }
+
+    // ending === 'all'
+    return {
+      title: `全結局通用路線判斷${styleSuffix}`,
+      subtitle: '先選定本局目標結局（如 245／24／235），網站將即時切換對應的分層路線判斷、構想留存標準與去偽存真優先序。',
+      rules: [
+        '1–2 層確定目標結局並鎖定核心精二，別在前兩層揮霍構想。',
+        '3–4 層保留 4–6 構想做縱向開路，同步防範 150% 阻滯紅線。',
+        STYLE_RULE,
+      ],
+      pitfall: '避坑：路線選擇的本質是「資訊確定後再花構想」——先把當下免費刷新與出口看清，再決定是否拐彎。',
+      phases: [
+        {
+          stage: '1–2 層｜定調與起步',
+          choice: '精二核心、確認是否走「相遇」流派或直接離開（無相遇）。',
+          reason: '前期一個正確開局決策能決定整局 3–5 層的容錯空間。',
+          payoff: '減少中盤被迫走死胡同與斷券風險。',
+        },
+        {
+          stage: '3–4 層｜開路與對策',
+          choice: '依結局需求預留構想衝「失與得／打船」並補足防線潤滑位。',
+          reason: '中盤是解鎖隱藏結局與度過鬼圖暴斃期的雙重關鍵。',
+          payoff: '兼顧後續結局資格與陣容健康度。',
+        },
+        {
+          stage: '5 層以後｜資源兌現',
+          choice: '清倉商店、合出關鍵藏品／護盾並合理保留靈感給最終 Boss。',
+          reason: '把所有長線資源在決戰前轉化為確定戰力。',
+          payoff: '穩健收官本局所有目標結局。',
+        },
+      ],
+    };
+  }
+
+  /**
+   * Evaluate any two thoughts placed into 去偽存真 synthesis.
+   * types: 'WISH' | 'INSPIRATION' | 'IDEA'
+   * stars: 1 | 2 | 3
+   */
+  function evaluateSynthesisPair(typeA, starA, typeB, starB, endingKey, styleKey) {
+    const a = typeA || 'WISH';
+    const b = typeB || 'WISH';
+    const sA = Math.max(1, Math.min(3, Number(starA) || 2));
+    const sB = Math.max(1, Math.min(3, Number(starB) || 2));
+    const sum = sA + sB;
+    const isMimic = styleKey === 'mimic_no_encounter';
+    const isBlue = styleKey === '蓝图测绘分队';
+    const isMultiEnd = ['245', '24', '235', '135'].includes(endingKey || '');
+
+    let tier = '尋常';
+    if (sum >= 6) tier = '稀有';
+    else if (sum >= 4) tier = '高級';
+
+    let outcome = '';
+    let verdict = '視情況合成';
+    let verdictClass = 'mid';
+    let reason = '';
+    let payoff = '';
+
+    const pair = [a, b].sort().join('+');
+    if (pair === 'WISH+WISH') {
+      outcome = `100% 收藏品（${tier}池二選一）`;
+      verdict = '推薦合成';
+      verdictClass = 'high';
+      reason = isMimic
+        ? '擬態學者分隊在雙遺願解讀時大幅提升稀有藏品產出，是無相遇流派取代國王套的核心引擎。'
+        : '遺願留在身上只會推高思維負荷；雙遺願對合能把負資產穩定轉化為永久戰力（二星池也含枯木新枝等好物）。';
+      payoff = isMultiEnd
+        ? `為 ${endingKey} 連打補齊全屬性／減費／增傷核心藏品，顯著降低終局刮痧風險。`
+        : '定向彌補藏品掉落臉黑問題，同時騰出思維負荷空間。';
+    } else if (pair === 'INSPIRATION+INSPIRATION') {
+      outcome = `100% 護盾（${tier}池）`;
+      verdict = isMultiEnd ? '血急推薦／否則留靈感' : '視情況合成';
+      verdictClass = 'mid';
+      reason = '場上同時只能生效一個靈感。若即將打高壓緊急或血線健康，優先留強效靈感實戰開；若靈感溢出或進連戰前缺容錯，再對合護盾。';
+      payoff = '多出確定護盾容錯，避免在最終連打或高危關卡因單次失誤直接斷線。';
+    } else if (pair === 'IDEA+IDEA') {
+      outcome = `100% 希望（${tier}池）`;
+      verdict = '不建議對合';
+      verdictClass = 'low';
+      reason = isBlue
+        ? '藍圖測繪分隊的構想是用來刷新與縱向開路的生命線，拿雙構想換希望極度虧損！'
+        : isMultiEnd
+          ? `${endingKey} 連打必須保留 5–6 構想給 4–5 層找失與得／打船與串商店，除非卡死核心精二否則絕對別對合。`
+          : '構想稀缺度遠高於單次希望；多拐一個彎去打緊急戰或進商店的綜合收益高得多。';
+      payoff = '省下構想用於開路與刷新，長期期望值遠勝直接換希望。';
+    } else {
+      const labelMap = { WISH: '收藏品', INSPIRATION: '護盾', IDEA: '希望' };
+      outcome = `各 50% 機率：${labelMap[a]} ／ ${labelMap[b]}（${tier}池）`;
+      const hasIdea = a === 'IDEA' || b === 'IDEA';
+      if (hasIdea) {
+        verdict = '不建議混入構想';
+        verdictClass = 'low';
+        reason = '混入構想去賭 50% 機率會損失寶貴的路線刷新／縱向開路權，高難連打尤其不划算。';
+        payoff = '建議改拿雙遺願穩定出藏品，把構想留給關鍵層數開路。';
+      } else {
+        verdict = '視情況賭池';
+        verdictClass = 'mid';
+        reason = '遺願＋靈感為各半機率；若當下剛好急需騰出負荷且不挑藏品／護盾，才考慮混搭。';
+        payoff = '快速降低思維負荷，但穩定度不如純「雙遺願」或純「雙靈感」。';
+      }
+    }
+
+    return {
+      sum,
+      tier,
+      outcome,
+      verdict,
+      verdictClass,
+      reason,
+      payoff,
+    };
+  }
+
   window.MacroAnalyzer = {
     formatTime,
     biliUrl,
@@ -755,5 +1064,7 @@
     synthesizeRunAnalysis,
     synthesizeVideoReview,
     synthesizeTruthStrategy,
+    getEndingRouteGuide,
+    evaluateSynthesisPair,
   };
 })();

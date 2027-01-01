@@ -12,11 +12,12 @@
   if (statRunsEl) statRunsEl.textContent = runs.length.toLocaleString();
 
   const state = {
-    view: 'match', // 'match' | 'route'
-    combo: 'all',
+    view: 'route', // 'route' | 'truth' | 'match'
+    combo: '245',
+    style: 'all', // 'all' | 'mimic_no_encounter' | '蓝图测绘分队' | '点刺成锭分队' | 'death_feud'
     band: 'all',
     query: '',
-    noteMode: 'all', // 'all' | 'annotated' | 'synthesized'
+    noteMode: 'all', // 'all' | 'annotated' | 'synthesized' | 'bilibili'
     sortBy: 'decisions',
     macroTheme: 'all',
     pageSize: 16,
@@ -28,6 +29,9 @@
   const el = {
     viewMatch: document.getElementById('viewMatch'),
     viewRoute: document.getElementById('viewRoute'),
+    viewTruth: document.getElementById('viewTruth'),
+    endingStrategyHero: document.getElementById('endingStrategyHero'),
+    routeStyleChips: document.getElementById('routeStyleChips'),
     comboChips: document.getElementById('comboChips'),
     btnRouteReset: document.getElementById('btnRouteReset'),
     routeBandSelect: document.getElementById('routeBandSelect'),
@@ -124,7 +128,7 @@
     el.routeBandSelect.appendChild(opt);
   }
 
-  // View Switcher
+  // View Switcher (3 Pillars: 路線選擇 / 去偽存真合成 / 關卡打法)
   document.querySelectorAll('.nav-tab').forEach(tab => {
     tab.addEventListener('click', () => {
       const target = tab.dataset.view;
@@ -134,26 +138,64 @@
         t.classList.toggle('active', act);
         t.setAttribute('aria-selected', String(act));
       });
-      el.viewMatch.classList.toggle('hidden', target !== 'match');
-      el.viewRoute.classList.toggle('hidden', target !== 'route');
+      if (el.viewRoute) el.viewRoute.classList.toggle('hidden', target !== 'route');
+      if (el.viewTruth) el.viewTruth.classList.toggle('hidden', target !== 'truth');
+      if (el.viewMatch) el.viewMatch.classList.toggle('hidden', target !== 'match');
       if (target === 'route') {
+        renderEndingHero();
         renderRuns(false);
         renderMacroCards();
+      } else if (target === 'truth' && window.TruthApp) {
+        window.TruthApp.render();
       }
     });
   });
+
+  function renderEndingHero() {
+    if (!el.endingStrategyHero || !window.MacroAnalyzer) return;
+    const effectiveStyle = state.style !== 'all' ? state.style : (state.band !== 'all' ? state.band : 'all');
+    const guide = window.MacroAnalyzer.getEndingRouteGuide(state.combo, effectiveStyle);
+    const rulesHtml = guide.rules.map(r => `<li>${esc(r)}</li>`).join('');
+    const phasesHtml = guide.phases
+      .map(p => `
+        <div class="hero-phase-card">
+          <div class="hero-phase-title">${esc(p.stage)}</div>
+          <div class="hero-phase-row"><strong>路線</strong><span>${esc(p.choice)}</span></div>
+          <div class="hero-phase-row"><strong>理由</strong><span>${esc(p.reason)}</span></div>
+          <div class="hero-phase-row"><strong>收益</strong><span>${esc(p.payoff)}</span></div>
+        </div>
+      `)
+      .join('');
+    el.endingStrategyHero.innerHTML = `
+      <div class="hero-top">
+        <div>
+          <h2 class="hero-title">${esc(guide.title)}</h2>
+          <p class="hero-sub">${esc(guide.subtitle)}</p>
+        </div>
+        <span class="tag tag-combo">當前推薦思路</span>
+      </div>
+      <ul class="hero-rules">${rulesHtml}</ul>
+      <div class="hero-phase-grid">${phasesHtml}</div>
+      <div class="hero-pitfall">${esc(guide.pitfall)}</div>
+    `;
+  }
 
   function renderRuns(resetPaging = false) {
     if (resetPaging) state.shownCount = state.pageSize;
     const q = state.query.trim();
 
     const filtered = runs.filter(r => {
-      if (state.combo === 'mimic_no_encounter') {
-        if (r.archetype !== 'mimic_no_encounter') return false;
-      } else if (state.combo === 'other') {
+      if (state.combo === 'other') {
         if (['245', '24', '235', '135'].includes(r.combo)) return false;
       } else if (state.combo !== 'all' && r.combo !== state.combo) {
         return false;
+      }
+      if (state.style === 'mimic_no_encounter') {
+        if (r.archetype !== 'mimic_no_encounter') return false;
+      } else if (state.style === 'death_feud') {
+        if (!/死仇/.test(r.title || '')) return false;
+      } else if (['蓝图测绘分队', '点刺成锭分队'].includes(state.style)) {
+        if (r.band !== state.style) return false;
       }
       if (state.band !== 'all' && r.band !== state.band) return false;
       const hasDec = r.decisions && r.decisions.length > 0;
@@ -284,7 +326,7 @@
 
   function renderMacroCards() {
     const list = macroCards.filter(c => state.macroTheme === 'all' || c.theme === state.macroTheme);
-    el.macroCardCount.textContent = `顯示 ${list.length} 則`;
+    el.macroCardCount.textContent = String(list.length);
     el.macroCardGrid.innerHTML = list
       .map(c => {
         const clipHtml = (c.clips || [])
@@ -578,11 +620,24 @@
     if (!btn) return;
     state.combo = btn.dataset.combo;
     el.comboChips.querySelectorAll('.chip').forEach(b => b.classList.toggle('active', b === btn));
+    renderEndingHero();
     renderRuns(true);
   });
 
+  if (el.routeStyleChips) {
+    el.routeStyleChips.addEventListener('click', e => {
+      const btn = e.target.closest('.chip');
+      if (!btn) return;
+      state.style = btn.dataset.style;
+      el.routeStyleChips.querySelectorAll('.chip').forEach(b => b.classList.toggle('active', b === btn));
+      renderEndingHero();
+      renderRuns(true);
+    });
+  }
+
   el.btnRouteReset.addEventListener('click', () => {
-    state.combo = 'all';
+    state.combo = '245';
+    state.style = 'all';
     state.band = 'all';
     state.query = '';
     state.noteMode = 'all';
@@ -591,12 +646,17 @@
     el.routeOpSearch.value = '';
     el.routeNoteMode.value = 'all';
     el.routeSortBy.value = 'decisions';
-    el.comboChips.querySelectorAll('.chip').forEach(b => b.classList.toggle('active', b.dataset.combo === 'all'));
+    el.comboChips.querySelectorAll('.chip').forEach(b => b.classList.toggle('active', b.dataset.combo === '245'));
+    if (el.routeStyleChips) {
+      el.routeStyleChips.querySelectorAll('.chip').forEach(b => b.classList.toggle('active', b.dataset.style === 'all'));
+    }
+    renderEndingHero();
     renderRuns(true);
   });
 
   el.routeBandSelect.addEventListener('change', e => {
     state.band = e.target.value;
+    renderEndingHero();
     renderRuns(true);
   });
 
@@ -647,4 +707,9 @@
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && state.activeRunId) closeRunDrawer();
   });
+
+  // Initial render (路線選擇 is the default landing page)
+  renderEndingHero();
+  renderRuns(true);
+  renderMacroCards();
 })();

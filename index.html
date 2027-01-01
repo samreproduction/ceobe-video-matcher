@@ -3,42 +3,213 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>肉鴿陣容影片配對台 ｜ Ceobe Video Matcher</title>
+  <title>肉鴿戰術台 ｜ 路線選擇・去偽存真・關卡打法</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <header class="topbar">
-    <div class="topbar-inner">
+    <div class="topbar-inner topbar-minimal">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">IS</div>
-        <div>
-          <h1 class="brand-title">肉鴿陣容影片配對台</h1>
-          <p class="brand-sub">依你的當前關卡與幹員陣容，檢索最接近的 B 站實戰影片與時間軸打法</p>
-        </div>
+        <h1 class="brand-title">肉鴿戰術台</h1>
       </div>
-      <div class="topbar-stats" id="topbarStats" aria-label="資料統計">
-        <span class="stat-pill"><strong id="statVideos">-</strong> 筆影片/覆盤</span>
-        <span class="stat-pill"><strong id="statRuns">-</strong> 場整局路線</span>
-        <span class="stat-pill"><strong id="statStages">-</strong> 個關卡</span>
-        <span class="stat-pill"><strong id="statOps">-</strong> 位幹員</span>
-      </div>
+      <nav class="primary-nav-inline" aria-label="三大核心功能">
+        <button class="nav-tab active" data-view="route" type="button" aria-selected="true">路線選擇</button>
+        <button class="nav-tab" data-view="truth" type="button" aria-selected="false">去偽存真合成</button>
+        <button class="nav-tab" data-view="match" type="button" aria-selected="false">關卡打法</button>
+      </nav>
     </div>
-    <nav class="primary-nav" aria-label="功能切換">
-      <div class="primary-nav-inner">
-        <button class="nav-tab active" data-view="match" type="button" aria-selected="true">
-          關卡與陣容配對
-        </button>
-        <button class="nav-tab" data-view="route" type="button" aria-selected="false">
-          路線與運營學習 <span class="nav-badge">全結局解析</span>
-        </button>
-      </div>
-    </nav>
   </header>
 
-  <main class="workspace" id="viewMatch">
-    <!-- Left Sidebar: Stage & Lineup Builder -->
+  <!-- 1. 路線選擇（預設首頁） -->
+  <main class="workspace" id="viewRoute">
+    <aside class="sidebar" aria-label="結局與流派篩選">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>1. 目標結局</h2>
+          <button class="btn-link" id="btnRouteReset" type="button">重置</button>
+        </div>
+        <div class="combo-grid" id="comboChips" aria-label="結局連打篩選">
+          <button class="chip active combo-hot" data-combo="245" type="button">245 連打</button>
+          <button class="chip" data-combo="24" type="button">24 連打</button>
+          <button class="chip" data-combo="235" type="button">235 連打</button>
+          <button class="chip" data-combo="135" type="button">135 連打</button>
+          <button class="chip" data-combo="other" type="button">單結局／衝分</button>
+          <button class="chip" data-combo="all" type="button">全部</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>2. 流派與分隊</h2>
+        </div>
+        <div class="kind-chips" id="routeStyleChips" style="margin-top:0;margin-bottom:10px;" aria-label="快速流派切換">
+          <button class="chip active" data-style="all" type="button">通用</button>
+          <button class="chip combo-mimic" data-style="mimic_no_encounter" type="button">擬態無相遇</button>
+          <button class="chip" data-style="蓝图测绘分队" type="button">藍圖測繪</button>
+          <button class="chip" data-style="点刺成锭分队" type="button">點刺成錠</button>
+          <button class="chip" data-style="death_feud" type="button">死仇打架</button>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="routeBandSelect">指定分隊</label>
+          <select id="routeBandSelect" class="toolbar-select full-w">
+            <option value="all">全部分隊</option>
+          </select>
+        </div>
+        <div class="field-group" style="margin-top:10px;">
+          <label class="field-label" for="routeOpSearch">幹員 / 關鍵字（繁簡）</label>
+          <input
+            type="search"
+            id="routeOpSearch"
+            class="toolbar-input full-w"
+            placeholder="例如：酒神、維什戴爾、遙..."
+            autocomplete="off"
+          />
+        </div>
+        <div class="field-group" style="margin-top:10px;">
+          <label class="field-label" for="routeNoteMode">筆記來源</label>
+          <select id="routeNoteMode" class="toolbar-select full-w">
+            <option value="all">全部場次（含推演）</option>
+            <option value="annotated">僅含逐幀決策筆記</option>
+            <option value="synthesized">僅看推演解析</option>
+            <option value="bilibili">僅看 B 站擴充</option>
+          </select>
+        </div>
+      </section>
+    </aside>
+
+    <section class="results-area" aria-label="路線推薦與實戰影片">
+      <!-- Prominent Ending Route Strategy Hero -->
+      <section class="hero-strategy" id="endingStrategyHero" aria-live="polite"></section>
+
+      <div class="results-toolbar">
+        <div class="results-summary">
+          <span class="summary-main">對應影片 <strong id="routeTotalRuns">0</strong> 場</span>
+          <span class="summary-sub" id="routeSummarySub">-</span>
+        </div>
+        <div class="toolbar-controls">
+          <select id="routeSortBy" class="toolbar-select" aria-label="排序方式">
+            <option value="decisions">決策筆記最詳細</option>
+            <option value="actions">抓位/進階最多</option>
+            <option value="date">最新日期</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="routeRunList" class="video-list" aria-live="polite"></div>
+      <div class="load-more-wrap" id="routeLoadMoreWrap">
+        <button id="btnRouteLoadMore" class="btn-secondary" type="button">顯示更多場次</button>
+      </div>
+
+      <details class="macro-collapse">
+        <summary>參考：薩米／界園運營決策規則卡（<span id="macroCardCount">31</span> 則）</summary>
+        <div class="kind-chips" id="macroTopicChips" style="margin:10px 0 12px;">
+          <button class="chip active" data-mtopic="all" type="button">全部</button>
+          <button class="chip" data-mtopic="sami" type="button">薩米決策卡</button>
+          <button class="chip" data-mtopic="sui" type="button">界園實錄</button>
+        </div>
+        <div id="macroCardGrid" class="macro-grid"></div>
+      </details>
+    </section>
+  </main>
+
+  <!-- 2. 去偽存真合成 -->
+  <main class="workspace hidden" id="viewTruth">
+    <aside class="sidebar" aria-label="去偽存真條件與試算">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>1. 目標結局</h2>
+        </div>
+        <div class="combo-grid" id="truthEndingChips">
+          <button class="chip active combo-hot" data-tending="245" type="button">245 連打</button>
+          <button class="chip" data-tending="24" type="button">24 連打</button>
+          <button class="chip" data-tending="235" type="button">235 連打</button>
+          <button class="chip" data-tending="135" type="button">135 連打</button>
+          <button class="chip" data-tending="other" type="button">單結局／衝分</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>2. 流派偏好</h2>
+        </div>
+        <div class="kind-chips" id="truthStyleChips" style="margin-top:0;">
+          <button class="chip active" data-tstyle="all" type="button">通用</button>
+          <button class="chip combo-mimic" data-tstyle="mimic_no_encounter" type="button">擬態無相遇</button>
+          <button class="chip" data-tstyle="蓝图测绘分队" type="button">藍圖測繪</button>
+          <button class="chip" data-tstyle="点刺成锭分队" type="button">點刺成錠</button>
+          <button class="chip" data-tstyle="death_feud" type="button">死仇打架</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>3. 雙思緒合成判斷器</h2>
+        </div>
+        <div class="syn-calc-grid">
+          <div class="syn-slot">
+            <label class="field-label" for="synTypeA">思緒 A</label>
+            <select id="synTypeA" class="toolbar-select full-w">
+              <option value="WISH" selected>遺願</option>
+              <option value="INSPIRATION">靈感</option>
+              <option value="IDEA">構想</option>
+            </select>
+            <select id="synStarA" class="toolbar-select full-w" aria-label="思緒 A 星級">
+              <option value="1">1 ✦</option>
+              <option value="2" selected>2 ✦</option>
+              <option value="3">3 ✦</option>
+            </select>
+          </div>
+          <div class="syn-plus">+</div>
+          <div class="syn-slot">
+            <label class="field-label" for="synTypeB">思緒 B</label>
+            <select id="synTypeB" class="toolbar-select full-w">
+              <option value="WISH" selected>遺願</option>
+              <option value="INSPIRATION">靈感</option>
+              <option value="IDEA">構想</option>
+            </select>
+            <select id="synStarB" class="toolbar-select full-w" aria-label="思緒 B 星級">
+              <option value="1">1 ✦</option>
+              <option value="2" selected>2 ✦</option>
+              <option value="3">3 ✦</option>
+            </select>
+          </div>
+        </div>
+        <div id="synEvalResult" class="syn-result" aria-live="polite"></div>
+      </section>
+    </aside>
+
+    <section class="results-area" aria-label="去偽存真推薦與實錄">
+      <div class="truth-section-head">
+        <h2>當前結局推薦合成策略</h2>
+        <span class="summary-sub" id="truthStrategySub">-</span>
+      </div>
+      <div id="truthStrategyCards" class="truth-grid-2"></div>
+
+      <div class="truth-section-head" style="margin-top:22px;">
+        <h2>官方特殊配方速查（26 組）</h2>
+        <input
+          type="search"
+          id="truthMixSearch"
+          class="toolbar-input"
+          style="max-width:260px;"
+          placeholder="搜尋配方：花瓣、地契、興亡..."
+          aria-label="搜尋特殊合成配方"
+        />
+      </div>
+      <div id="truthMixGrid" class="truth-mix-grid" style="margin-bottom:22px;"></div>
+
+      <div class="truth-section-head">
+        <h2>實戰影片去偽存真過程精選</h2>
+        <span class="summary-sub" id="truthObservedSub">-</span>
+      </div>
+      <ol id="truthObservedList" class="timeline-list"></ol>
+    </section>
+  </main>
+
+  <!-- 3. 關卡打法 -->
+  <main class="workspace hidden" id="viewMatch">
     <aside class="sidebar" aria-label="當前關卡與陣容設定">
-      <!-- Theme Selector -->
       <section class="panel">
         <div class="panel-head">
           <h2>1. 選擇主題</h2>
@@ -53,7 +224,6 @@
         </div>
       </section>
 
-      <!-- Stage Picker -->
       <section class="panel">
         <div class="panel-head">
           <h2>2. 當前關卡</h2>
@@ -78,7 +248,6 @@
         <div id="stageList" class="stage-list" role="listbox" aria-label="關卡清單"></div>
       </section>
 
-      <!-- Lineup Builder -->
       <section class="panel">
         <div class="panel-head">
           <h2>3. 當前陣容 <span class="badge-count" id="lineupCount">0</span></h2>
@@ -119,7 +288,6 @@
         <div id="opPool" class="op-pool" aria-label="幹員候選清單"></div>
       </section>
 
-      <!-- Matching Weight Mode -->
       <section class="panel">
         <div class="panel-head">
           <h2>4. 配對權重</h2>
@@ -132,7 +300,6 @@
       </section>
     </aside>
 
-    <!-- Right Main Content: Matched Videos -->
     <section class="results-area" aria-label="配對影片結果">
       <div class="results-toolbar">
         <div class="results-summary" id="resultsSummary">
@@ -176,101 +343,6 @@
       <div class="load-more-wrap" id="loadMoreWrap">
         <button id="btnLoadMore" class="btn-secondary" type="button">顯示更多影片</button>
       </div>
-    </section>
-  </main>
-
-  <!-- Route & Macro Learning Workspace -->
-  <main class="workspace hidden" id="viewRoute">
-    <aside class="sidebar" aria-label="路線與運營篩選">
-      <section class="panel">
-        <div class="panel-head">
-          <h2>1. 目標結局連打</h2>
-          <button class="btn-link" id="btnRouteReset" type="button">重置</button>
-        </div>
-        <div class="combo-grid" id="comboChips" aria-label="結局連打篩選">
-          <button class="chip active" data-combo="all" type="button">全部</button>
-          <button class="chip combo-hot" data-combo="245" type="button">245 連打</button>
-          <button class="chip combo-mimic" data-combo="mimic_no_encounter" type="button">擬態無相遇</button>
-          <button class="chip" data-combo="24" type="button">24 連打</button>
-          <button class="chip" data-combo="235" type="button">235 連打</button>
-          <button class="chip" data-combo="135" type="button">135 連打</button>
-          <button class="chip" data-combo="other" type="button">其他 / 未標註</button>
-        </div>
-      </section>
-
-      <section class="panel">
-        <div class="panel-head">
-          <h2>2. 分隊與開局核心</h2>
-        </div>
-        <div class="field-group">
-          <label class="field-label" for="routeBandSelect">分隊</label>
-          <select id="routeBandSelect" class="toolbar-select full-w">
-            <option value="all">全部分隊</option>
-          </select>
-        </div>
-        <div class="field-group" style="margin-top:10px;">
-          <label class="field-label" for="routeOpSearch">關鍵幹員 / 標題搜尋（繁簡）</label>
-          <input
-            type="search"
-            id="routeOpSearch"
-            class="toolbar-input full-w"
-            placeholder="例如：酒神、維什戴爾、藍圖、死仇..."
-            autocomplete="off"
-          />
-        </div>
-        <div class="field-group" style="margin-top:10px;">
-          <label class="field-label" for="routeNoteMode">筆記來源篩選</label>
-          <select id="routeNoteMode" class="toolbar-select full-w">
-            <option value="all">全部場次（含推演）</option>
-            <option value="annotated">僅含逐幀決策筆記</option>
-            <option value="synthesized">僅看無筆記場次（社群推演）</option>
-            <option value="bilibili">僅看 B 站擴充收錄</option>
-          </select>
-        </div>
-      </section>
-
-      <section class="panel">
-        <div class="panel-head">
-          <h2>3. 運營決策卡（薩米 / 界園）</h2>
-        </div>
-        <div class="kind-chips" id="macroTopicChips">
-          <button class="chip active" data-mtopic="all" type="button">全部</button>
-          <button class="chip" data-mtopic="sami" type="button">薩米決策卡</button>
-          <button class="chip" data-mtopic="sui" type="button">界園實錄</button>
-        </div>
-        <p class="empty-hint" style="margin-top:8px;">
-          切換至右側下方區塊即可檢視路線規則卡、商店／失與得／抓位判斷與實戰影片時間點。
-        </p>
-      </section>
-    </aside>
-
-    <section class="results-area" aria-label="路線與運營內容">
-      <div class="results-toolbar">
-        <div class="results-summary">
-          <span class="summary-main">符合 <strong id="routeTotalRuns">0</strong> 場整局覆盤</span>
-          <span class="summary-sub" id="routeSummarySub">-</span>
-        </div>
-        <div class="toolbar-controls">
-          <select id="routeSortBy" class="toolbar-select" aria-label="排序方式">
-            <option value="decisions">決策筆記最詳細</option>
-            <option value="actions">抓位/進階最多</option>
-            <option value="date">最新日期</option>
-          </select>
-        </div>
-      </div>
-
-      <div id="routeRunList" class="video-list" aria-live="polite"></div>
-      <div class="load-more-wrap" id="routeLoadMoreWrap">
-        <button id="btnRouteLoadMore" class="btn-secondary" type="button">顯示更多場次</button>
-      </div>
-
-      <section class="macro-section" aria-label="運營決策規則卡與實錄片段">
-        <div class="macro-section-head">
-          <h2>跨主題運營決策卡與實錄片段</h2>
-          <span class="summary-sub" id="macroCardCount">-</span>
-        </div>
-        <div id="macroCardGrid" class="macro-grid"></div>
-      </section>
     </section>
   </main>
 
@@ -399,5 +471,6 @@
   <script src="js/matcher.js"></script>
   <script src="js/app.js"></script>
   <script src="js/route_app.js"></script>
+  <script src="js/truth_app.js"></script>
 </body>
 </html>
