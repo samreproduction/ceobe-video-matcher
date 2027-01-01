@@ -1089,6 +1089,7 @@
     function applyScale(scale) {
       const clamped = Math.max(MIN_SCALE, Math.min(MAX_SCALE, Math.round(scale * 100) / 100));
       document.documentElement.style.setProperty('--font-scale', clamped.toFixed(2));
+      document.documentElement.style.fontSize = `${(16 * clamped).toFixed(2)}px`;
       const valEl = document.getElementById('fontScaleVal');
       if (valEl) valEl.textContent = `${Math.round(clamped * 100)}%`;
       const decEl = document.getElementById('btnFontDec');
