@@ -1067,4 +1067,56 @@
     getEndingRouteGuide,
     evaluateSynthesisPair,
   };
+
+  // Persistent customizable font-size controller (95% – 140%, default 115%)
+  (function initFontScale() {
+    const FONT_KEY = 'ceobe_font_scale_v1';
+    const DEFAULT_SCALE = 1.15;
+    const MIN_SCALE = 0.95;
+    const MAX_SCALE = 1.40;
+    const STEP = 0.05;
+
+    function loadScale() {
+      try {
+        const raw = parseFloat(localStorage.getItem(FONT_KEY));
+        if (Number.isFinite(raw) && raw >= MIN_SCALE && raw <= MAX_SCALE) {
+          return Math.round(raw * 100) / 100;
+        }
+      } catch {}
+      return DEFAULT_SCALE;
+    }
+
+    function applyScale(scale) {
+      const clamped = Math.max(MIN_SCALE, Math.min(MAX_SCALE, Math.round(scale * 100) / 100));
+      document.documentElement.style.setProperty('--font-scale', clamped.toFixed(2));
+      const valEl = document.getElementById('fontScaleVal');
+      if (valEl) valEl.textContent = `${Math.round(clamped * 100)}%`;
+      const decEl = document.getElementById('btnFontDec');
+      const incEl = document.getElementById('btnFontInc');
+      if (decEl) decEl.disabled = clamped <= MIN_SCALE + 0.001;
+      if (incEl) incEl.disabled = clamped >= MAX_SCALE - 0.001;
+      try {
+        localStorage.setItem(FONT_KEY, clamped.toFixed(2));
+      } catch {}
+      return clamped;
+    }
+
+    let current = applyScale(loadScale());
+
+    function bind() {
+      const decEl = document.getElementById('btnFontDec');
+      const incEl = document.getElementById('btnFontInc');
+      const valEl = document.getElementById('fontScaleVal');
+      applyScale(current);
+      if (decEl) decEl.addEventListener('click', () => { current = applyScale(current - STEP); });
+      if (incEl) incEl.addEventListener('click', () => { current = applyScale(current + STEP); });
+      if (valEl) valEl.addEventListener('click', () => { current = applyScale(DEFAULT_SCALE); });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', bind);
+    } else {
+      bind();
+    }
+  })();
 })();
